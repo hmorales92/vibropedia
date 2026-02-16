@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vibropedia - Simuladores de Vibraciones Mecanicas</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/sidebar.css">
+  <link rel="stylesheet" href="css/simulator.css">
+  <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="header__brand">
+        <span class="header__logo">VIBROPEDIA</span>
+        <span class="header__subtitle">Simuladores de Vibraciones</span>
+      </div>
+      <button class="header__toggle" id="sidebar-toggle" aria-label="Toggle sidebar">&#9776;</button>
+    </header>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <a class="sidebar__home" data-route="#/home">
+        <span>&#127968;</span>
+        <span>Inicio</span>
+      </a>
+      <nav class="sidebar__nav" id="sidebar-nav">
+        <!-- Populated by app.js -->
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="content" id="content">
+      <!-- Populated by router -->
+    </main>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

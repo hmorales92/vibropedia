@@ -1,0 +1,326 @@
+/* ===== Simulator Page Layout ===== */
+.simulator {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.simulator__header {
+  margin-bottom: 24px;
+}
+
+.simulator__title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.simulator__subtitle {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.simulator__equation {
+  font-family: 'Cambria Math', 'Georgia', serif;
+  font-size: 1.15rem;
+  color: var(--accent-cyan);
+  background: rgba(0, 212, 255, 0.05);
+  padding: 10px 18px;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--accent-cyan);
+  margin-top: 12px;
+  display: inline-block;
+}
+
+/* ===== Info Bar (computed values) ===== */
+.simulator__info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.info-chip {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 6px 14px;
+  font-size: 0.82rem;
+}
+
+.info-chip__label {
+  color: var(--text-secondary);
+  margin-right: 6px;
+}
+
+.info-chip__value {
+  color: var(--accent-cyan);
+  font-weight: 600;
+  font-family: 'Consolas', 'Courier New', monospace;
+}
+
+/* ===== Canvas Animation ===== */
+.simulator__canvas-wrap {
+  position: relative;
+  margin-bottom: 20px;
+}
+
+.simulator__canvas-wrap canvas {
+  width: 100%;
+  height: 200px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  display: block;
+}
+
+.anim-controls {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.anim-controls button {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 0.8rem;
+  transition: all var(--transition-fast);
+}
+
+.anim-controls button:hover {
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+}
+
+.anim-controls button.active {
+  background: rgba(0, 212, 255, 0.1);
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+}
+
+/* ===== Controls Panel ===== */
+.controls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.control {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.control__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.control__label {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.control__value {
+  font-size: 0.82rem;
+  color: var(--accent-cyan);
+  font-weight: 600;
+  font-family: 'Consolas', 'Courier New', monospace;
+  min-width: 60px;
+  text-align: right;
+}
+
+.control__slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border-color);
+  outline: none;
+  cursor: pointer;
+}
+
+.control__slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent-cyan);
+  cursor: pointer;
+  box-shadow: 0 0 6px rgba(0, 212, 255, 0.4);
+  transition: transform var(--transition-fast);
+}
+
+.control__slider::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+}
+
+.control__slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent-cyan);
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 0 6px rgba(0, 212, 255, 0.4);
+}
+
+/* ===== Select control ===== */
+.control__select {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  font-size: 0.82rem;
+  cursor: pointer;
+  outline: none;
+}
+
+.control__select:focus {
+  border-color: var(--accent-cyan);
+}
+
+/* ===== Action Buttons ===== */
+.controls__actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 20px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  background: var(--bg-panel);
+  color: var(--text-primary);
+}
+
+.btn:hover {
+  border-color: var(--accent-cyan);
+}
+
+.btn--primary {
+  background: var(--accent-cyan);
+  color: var(--bg-primary);
+  border-color: var(--accent-cyan);
+}
+
+.btn--primary:hover {
+  background: var(--accent-cyan-dim);
+  border-color: var(--accent-cyan-dim);
+  box-shadow: 0 0 16px rgba(0, 212, 255, 0.3);
+}
+
+.btn--danger {
+  border-color: var(--accent-red);
+  color: var(--accent-red);
+}
+
+.btn--danger:hover {
+  background: rgba(255, 82, 82, 0.1);
+}
+
+/* ===== Chart Tabs ===== */
+.chart-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.chart-tab {
+  padding: 8px 16px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-bottom: none;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.chart-tab:hover {
+  color: var(--text-primary);
+}
+
+.chart-tab.active {
+  color: var(--accent-cyan);
+  background: var(--bg-panel);
+  border-color: var(--accent-cyan);
+  border-bottom: 1px solid var(--bg-panel);
+}
+
+/* ===== Plot Container ===== */
+.plot-container {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  overflow: hidden;
+  min-height: 350px;
+}
+
+.plot-container .js-plotly-plot {
+  width: 100% !important;
+}
+
+/* ===== Damping indicator ===== */
+.damping-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
+.damping-indicator--under {
+  background: rgba(0, 212, 255, 0.1);
+  color: var(--accent-cyan);
+  border: 1px solid rgba(0, 212, 255, 0.3);
+}
+
+.damping-indicator--critical {
+  background: rgba(255, 215, 64, 0.1);
+  color: var(--accent-yellow);
+  border: 1px solid rgba(255, 215, 64, 0.3);
+}
+
+.damping-indicator--over {
+  background: rgba(255, 82, 82, 0.1);
+  color: var(--accent-red);
+  border: 1px solid rgba(255, 82, 82, 0.3);
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 768px) {
+  .controls-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .simulator__title {
+    font-size: 1.3rem;
+  }
+
+  .simulator__canvas-wrap canvas {
+    height: 150px;
+  }
+}

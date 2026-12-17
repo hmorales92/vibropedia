@@ -36,7 +36,7 @@ for (const sim of sims) {
         for (const opt of sel.options) {
           sel.value = opt.value;
           sel.dispatchEvent(new window.Event('change'));
-          await wait(160);
+          await wait(260);
           const bad = findBadValues(env.plots);
           assert.deepEqual(bad, [], `${sim} con ${sel.id}=${opt.value}`);
         }
@@ -47,9 +47,18 @@ for (const sim of sims) {
           sl.value = sl[end];
           sl.dispatchEvent(new window.Event('input'));
         }
-        await wait(160);
+        await wait(260);
         assert.deepEqual(findBadValues(env.plots), [], `${sim} con todos los deslizadores en ${end}`);
       }
+      // Hardest corner for explicit integration: light masses, everything else
+      // (stiffness, damping, forcing) at its maximum
+      for (const sl of container.querySelectorAll('input[type=range]')) {
+        const label = sl.closest('.control')?.textContent || '';
+        sl.value = /masa/i.test(label) ? sl.min : sl.max;
+        sl.dispatchEvent(new window.Event('input'));
+      }
+      await wait(260);
+      assert.deepEqual(findBadValues(env.plots), [], `${sim} con masas mínimas y lo demás al máximo`);
       // Click every chart tab
       for (const tab of container.querySelectorAll('.chart-tab')) tab.click();
       assert.ok(env.plots.size > 0, 'no dibujó ninguna gráfica');

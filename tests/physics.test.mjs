@@ -160,3 +160,80 @@ test('Duffing con α<0 grande: se detecta que la respuesta escapa', () => {
   const sol = solve(f, [2, 0], [0, 10], 0.001);
   assert.ok(divergenceIndex(extractComponent(sol.y, 0)) > 0);
 });
+
+// ---------- 9. Realización estacionaria ----------
+import { synthesizeStationary } from '../js/engine/random-vibration.js';
+test('aleatoria: la realización sintetizada tiene el σ teórico (sin transitorio)', () => {
+  const m = 1, k = 100, c = 1, S0 = 0.1;
+  const s = synthesizeStationary({ m, k, c, Sff: w => (w <= 50 ? S0 : 0), wMax: 50, tEnd: 300, dt: 0.01, seed: 3 });
+  const rms = Math.sqrt(s.x.reduce((a, v) => a + v * v, 0) / s.x.length);
+  close(rms, sigmaWhiteAnalytic(S0, m, k, c), 0.05, 'σ de la muestra');
+});
+
+// ---------- 10. Rotor de Jeffcott: respuesta estacionaria ----------
+import { unbalanceResponse } from '../js/engine/rotor.js';
+function rotorOde({ m, kx, ky, c, me, omega }) {
+  const F = me * omega * omega;
+  return (t, s) => [s[1], (F * Math.cos(omega * t) - c * s[1] - kx * s[0]) / m,
+    s[3], (F * Math.sin(omega * t) - c * s[3] - ky * s[2]) / m];
+}
+test('rotor: la amplitud y fase analíticas coinciden con la integración', () => {
+  const p = { m: 10, kx: 10000, ky: 20000, c: 40, me: 0.05, omega: 40 };
+  const r = unbalanceResponse({ ...p, cx: p.c, cy: p.c });
+  const T = 2 * Math.PI / p.omega;
+  const dt = T / 400;
+  const sol = solve(rotorOde(p), [0, 0, 0, 0], [0, 200 * T], dt); // transitorio τ = 2m/c = 0.5 s
+  const n = sol.t.length - 1;
+  // En t = 200T (ωt múltiplo de 2π): x = Re X, y = Re Y
+  close(sol.y[n][0], r.X.re, 0.01, 'x en la marca de fase');
+  close(sol.y[n][2], r.Y.re, 0.01, 'y en la marca de fase');
+});
+test('rotor: cojinetes isótropos dan precesión directa circular; entre críticas es inversa', () => {
+  const iso = unbalanceResponse({ m: 10, kx: 1e4, ky: 1e4, cx: 20, cy: 20, me: 0.05, omega: 20 });
+  assert.equal(iso.precession, 'directa');
+  assert.ok(iso.Rb < 1e-12 * iso.Rf);
+  close(iso.Rf, iso.ampX, 1e-9, 'radio = amplitud');
+  // ωx = 31.6, ωy = 44.7 rad/s: a 38 rad/s gira entre las dos críticas
+  const between = unbalanceResponse({ m: 10, kx: 1e4, ky: 2e4, cx: 1, cy: 1, me: 0.05, omega: 38 });
+  assert.equal(between.precession, 'inversa');
+});
+
+// ---------- 11. Integral de Duhamel ----------
+import { impulseResponse, duhamel, stepResponse } from '../js/engine/sdof.js';
+test('Duhamel: la convolución con h(t) reproduce la respuesta exacta al escalón', () => {
+  const m = 2, k = 50, c = 4, F0 = 10, dt = 0.002;
+  const t = Array.from({ length: 2001 }, (_, i) => i * dt);
+  const h = t.map(tt => impulseResponse(m, c, k, tt));
+  const x = duhamel(t.map(() => F0), h, dt);
+  [0.5, 1, 2, 4].forEach(tt => {
+    const i = Math.round(tt / dt);
+    close(x[i], stepResponse(m, c, k, F0, tt), 2e-3, `x(${tt})`);
+  });
+});
+test('h(t) es continua al pasar por amortiguamiento crítico', () => {
+  const m = 1, k = 100, cCrit = 2 * Math.sqrt(k * m);
+  [0.05, 0.2, 0.5].forEach(t => {
+    close(impulseResponse(m, cCrit * 0.9999, k, t), impulseResponse(m, cCrit, k, t), 1e-3, `ζ<1, t=${t}`);
+    close(impulseResponse(m, cCrit * 1.0001, k, t), impulseResponse(m, cCrit, k, t), 1e-3, `ζ>1, t=${t}`);
+  });
+});
+
+import { sdofMaxRate, sdofFreeWindow } from '../js/engine/sdof.js';
+import { solve as solveOde } from '../js/engine/ode-solver.js';
+test('vibración libre: el paso fijo de 0.005 s diverge con m pequeña y c grande; el paso elegido no', () => {
+  const m = 0.1, k = 500, c = 100; // ζ ≈ 7.1, raíz rápida ≈ 995 1/s
+  const f = (t, y) => [y[1], -(c / m) * y[1] - (k / m) * y[0]];
+  const viejo = solveOde(f, [0.1, 0], [0, 10], 0.005);
+  assert.ok(!Number.isFinite(viejo.y.at(-1)[0]), 'con dt = 0.005 s la solución explota (NaN)');
+  assert.ok(sdofMaxRate(m, c, k) * 0.005 > 2.8, 'λ·dt supera el límite de estabilidad de RK4');
+  const { tEnd, dt } = sdofFreeWindow(m, c, k);
+  const nuevo = solveOde(f, [0.1, 0], [0, tEnd], dt);
+  const x = nuevo.y.map(r => r[0]);
+  assert.ok(x.every(Number.isFinite));
+  assert.ok(Math.max(...x.map(Math.abs)) <= 0.1 + 1e-9, 'la respuesta sobreamortiguada nunca supera x0');
+  // exact solution at t = 0.05 s
+  const wn = Math.sqrt(k / m), z = c / (2 * Math.sqrt(k * m)), s = wn * Math.sqrt(z * z - 1);
+  const r1 = -z * wn + s, r2 = -z * wn - s, A = 0.1 * r2 / (r2 - r1), B = 0.1 - A;
+  const i = Math.round(0.05 / dt);
+  assert.ok(Math.abs(x[i] - (A * Math.exp(r1 * i * dt) + B * Math.exp(r2 * i * dt))) < 1e-6);
+});

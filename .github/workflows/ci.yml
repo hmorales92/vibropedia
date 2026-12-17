@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [master, "claude/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Pruebas de física y de humo
+        run: npm test
+      - name: Construir el archivo único
+        run: npm run build
+      - name: Revisar el archivo único
+        run: npm run test:single
+      - name: Publicar Vibropedia.html
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vibropedia-html
+          path: dist/Vibropedia.html
+          if-no-files-found: error

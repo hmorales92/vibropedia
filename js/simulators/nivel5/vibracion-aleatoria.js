@@ -1,8 +1,10 @@
 // ===== Simulador: Vibracion Aleatoria =====
-// Sxx(ω) = |H(ω)|² · SFF(ω)
-// H(ω) = 1 / (k - mω² + icω)
+// Sxx(ω) = |H(ω)|² · SFF(ω),  H(ω) = 1 / (k - mω² + icω)
+// PSD bilateral por rad/s (Rao): σ² = ∫ S dω de -∞ a ∞
 
-import { solve, extractComponent } from '../../engine/ode-solver.js';
+import {
+  receptance2, sigmaWhiteAnalytic, sigmaNumeric, synthesizeStationary, oneSidedHz,
+} from '../../engine/random-vibration.js';
 import { createSlider, createSelect, createActions, getValue } from '../../ui/controls.js';
 import { plotGeneric, plotTimeSeries, purge } from '../../ui/plotter.js';
 import { createAnimator } from '../../ui/animator.js';
@@ -72,8 +74,8 @@ export default function mount(container) {
     onChange: liveUpdate,
   }));
 
-  grid.appendChild(createSlider({ id: 'p-S0', label: 'Nivel PSD (S\u2080)', min: 0.001, max: 1, value: 0.1, step: 0.001, unit: 'N\u00B2/Hz', onChange: liveUpdate }));
-  grid.appendChild(createSlider({ id: 'p-bw', label: 'Ancho de banda', min: 1, max: 100, value: 50, step: 1, unit: 'rad/s', onChange: liveUpdate }));
+  grid.appendChild(createSlider({ id: 'p-S0', label: 'Nivel PSD (S\u2080)', min: 0.001, max: 1, value: 0.1, step: 0.001, unit: 'N\u00B2\u00B7s/rad', onChange: liveUpdate }));
+  grid.appendChild(createSlider({ id: 'p-bw', label: 'Frecuencia de corte (banda limitada)', min: 1, max: 100, value: 50, step: 1, unit: 'rad/s', onChange: liveUpdate }));
 
   document.getElementById('actions').appendChild(createActions(simulate, reset));
 
@@ -93,6 +95,14 @@ export default function mount(container) {
   document.getElementById('btn-play').addEventListener('click', () => animator.play());
   document.getElementById('btn-pause').addEventListener('click', () => animator.pause());
 
+  let seed = 12345;
+  const btnNew = document.createElement('button');
+  btnNew.className = 'btn';
+  btnNew.id = 'btn-realizacion';
+  btnNew.textContent = 'Nueva realizaci\u00F3n';
+  btnNew.addEventListener('click', () => { seed = (seed * 1103515245 + 12345) >>> 0; simulate(); });
+  document.querySelector('#actions .controls__actions').appendChild(btnNew);
+
   function simulate() {
     const wn = getValue('p-wn');
     const zeta = getValue('p-zeta');
@@ -104,108 +114,62 @@ export default function mount(container) {
     const k = m * wn * wn;
     const c = 2 * m * wn * zeta;
 
-    // ===== Compute PSD analytically =====
-    const wMax = wn * 5;
-    const Nw = 500;
-    const wArr = Array.from({ length: Nw }, (_, i) => ((i + 1) / Nw) * wMax);
+    // Input PSD, two-sided per rad/s (Rao). White noise is synthesised up to 5ωn,
+    // well past the resonance; the tail above it adds < 0.1 % to σx².
+    const wTop = psdType === 'white' ? 5 * wn : bw;
+    const SffFn = w => (w <= wTop ? S0 : 0);
 
-    // Input PSD
-    const Sff = wArr.map(w => {
-      if (psdType === 'white') return S0;
-      // Band-limited: S0 for |ω| < bw, else 0
-      return w <= bw ? S0 : 0;
-    });
-
-    // Transfer function: H(ω) = 1 / (k - mω² + icω)
-    // |H(ω)|² = 1 / ((k - mω²)² + (cω)²)
-    const Hmag2 = wArr.map(w => {
-      const re = k - m * w * w;
-      const im = c * w;
-      return 1 / (re * re + im * im);
-    });
-
-    // Output PSD: Sxx(ω) = |H(ω)|² · Sff(ω)
+    // ===== PSD curves =====
+    const wMaxPlot = Math.max(5 * wn, psdType === 'band' ? 1.2 * bw : 0);
+    const Nw = 800;
+    const wArr = Array.from({ length: Nw }, (_, i) => ((i + 1) / Nw) * wMaxPlot);
+    // add points around the peak so its height is drawn correctly
+    for (let i = -20; i <= 20; i++) wArr.push(wn * (1 + i * zeta / 10));
+    wArr.sort((a, b) => a - b);
+    const Sff = wArr.map(w => (psdType === 'white' || w <= bw ? S0 : 0));
+    const Hmag2 = wArr.map(w => receptance2(m, k, c, w));
     const Sxx = wArr.map((_, i) => Hmag2[i] * Sff[i]);
 
-    // RMS via numerical integration: σx² = (1/π) ∫₀^∞ Sxx(ω) dω
-    const dw = wArr[1] - wArr[0];
-    let sigmaX2 = 0;
-    for (let i = 0; i < Nw; i++) sigmaX2 += Sxx[i] * dw;
-    sigmaX2 /= Math.PI;
-    const sigmaX = Math.sqrt(sigmaX2);
+    // ===== RMS =====
+    const sigmaX = sigmaNumeric(SffFn, m, k, c, wTop);
+    const sigmaWhite = sigmaWhiteAnalytic(S0, m, k, c);
+    const sigmaF = Math.sqrt(2 * S0 * wTop);
 
-    // Analytical RMS for white noise: σx² = πS₀/(2ζωn³m²) (well-known result)
-    const sigmaXanalytic = psdType === 'white'
-      ? Math.sqrt(Math.PI * S0 / (2 * zeta * wn * wn * wn * m * m))
-      : sigmaX;
+    // ===== Stationary realisation (spectral representation, no transient) =====
+    const dt = Math.min(0.01, (2 * Math.PI) / (wTop * 12));
+    const tauCorr = 1 / (zeta * wn); // correlation time of the response
+    let tEnd = Math.min(300, Math.max(20, 40 * (2 * Math.PI / wn), 20 * tauCorr));
+    const real = synthesizeStationary({ m, k, c, Sff: SffFn, wMax: wTop, tEnd: 1, dt, seed });
+    // keep the work bounded (cosines × samples)
+    tEnd = Math.min(tEnd, Math.max(10, (2.5e7 / real.nFreqs) * dt));
+    const { t: tArr, F: fArr, x: xArr, nFreqs } = synthesizeStationary({ m, k, c, Sff: SffFn, wMax: wTop, tEnd, dt, seed });
 
-    // ===== Generate random time realization =====
-    const tEnd = 20;
-    const dt = 0.002;
-    const nSteps = Math.ceil(tEnd / dt);
-
-    // Generate band-limited random force via sum of sinusoids
-    const nFreqs = 200;
-    const freqMax = psdType === 'white' ? wMax : bw;
-    const dwRand = freqMax / nFreqs;
-
-    // Random phases and amplitudes
-    const phases = Array.from({ length: nFreqs }, () => Math.random() * 2 * Math.PI);
-    const amplitudes = Array.from({ length: nFreqs }, (_, i) => {
-      const wi = (i + 1) * dwRand;
-      const sf = psdType === 'white' ? S0 : (wi <= bw ? S0 : 0);
-      return Math.sqrt(2 * sf * dwRand); // amplitude from PSD
-    });
-
-    // Force function
-    const forceFunc = t => {
-      let F = 0;
-      for (let i = 0; i < nFreqs; i++) {
-        F += amplitudes[i] * Math.cos((i + 1) * dwRand * t + phases[i]);
-      }
-      return F;
-    };
-
-    // ODE integration
-    const f_ode = (t, y) => [
-      y[1],
-      (forceFunc(t) - c * y[1] - k * y[0]) / m,
-    ];
-
-    const sol = solve(f_ode, [0, 0], [0, tEnd], dt);
-    const tArr2 = sol.t;
-    const xArr = extractComponent(sol.y, 0);
-
-    // Compute force time history for plot
-    const fArr = tArr2.map(t => forceFunc(t));
-
-    // Compute sample RMS (skip first 2 seconds transient)
-    const skipIdx = Math.round(2 / dt);
     let sumX2 = 0;
-    let countX = 0;
-    for (let i = skipIdx; i < xArr.length; i++) {
-      sumX2 += xArr[i] * xArr[i];
-      countX++;
-    }
-    const sampleRMS = Math.sqrt(sumX2 / countX);
+    for (const v of xArr) sumX2 += v * v;
+    const sampleRMS = Math.sqrt(sumX2 / xArr.length);
 
     // Info chips
+    const chip = (label, value) => `<div class="info-chip"><span class="info-chip__label">${label}</span><span class="info-chip__value">${value}</span></div>`;
     let info = '';
-    info += `<div class="info-chip"><span class="info-chip__label">\u03c3\u2093 analitico =</span><span class="info-chip__value">${sigmaXanalytic.toFixed(5)} m</span></div>`;
-    info += `<div class="info-chip"><span class="info-chip__label">\u03c3\u2093 numerico =</span><span class="info-chip__value">${sigmaX.toFixed(5)} m</span></div>`;
-    info += `<div class="info-chip"><span class="info-chip__label">\u03c3\u2093 muestra =</span><span class="info-chip__value">${sampleRMS.toFixed(5)} m</span></div>`;
-    info += `<div class="info-chip"><span class="info-chip__label">k =</span><span class="info-chip__value">${k.toFixed(1)} N/m</span></div>`;
-    info += `<div class="info-chip"><span class="info-chip__label">c =</span><span class="info-chip__value">${c.toFixed(3)} N\u00B7s/m</span></div>`;
-    info += `<div class="info-chip"><span class="info-chip__label">3\u03c3 =</span><span class="info-chip__value">${(3*sigmaXanalytic).toFixed(5)} m</span></div>`;
-    document.getElementById('sim-info').innerHTML = info;
+    info += chip('\u03c3\u2093 te\u00F3rico =', `${sigmaX.toExponential(3)} m`);
+    if (psdType === 'white') info += chip('\u03c3\u2093 = \u221A(\u03c0S\u2080/kc) =', `${sigmaWhite.toExponential(3)} m`);
+    info += chip('\u03c3\u2093 de la muestra =', `${sampleRMS.toExponential(3)} m`);
+    info += chip('3\u03c3\u2093 =', `${(3 * sigmaX).toExponential(3)} m`);
+    info += chip('\u03c3_F =', `${sigmaF.toFixed(3)} N`);
+    info += chip('G(f) unilateral =', `${oneSidedHz(S0).toFixed(3)} N\u00B2/Hz`);
+    info += chip('k =', `${k.toFixed(1)} N/m`);
+    info += chip('c =', `${c.toFixed(3)} N\u00B7s/m`);
+    document.getElementById('sim-info').innerHTML = info +
+      `<p class="sim-note">S\u2080 es una PSD bilateral por rad/s (convenci\u00F3n de Rao): \u03c3\u00B2 = \u222B S d\u03c9 de \u2212\u221E a \u221E. ` +
+      `Un analizador muestra la PSD unilateral en Hz, G(f) = 4\u03c0S\u2080. La muestra dura ${tEnd.toFixed(0)} s (${nFreqs} componentes); ` +
+      `su \u03c3 se acerca al te\u00F3rico cuanto m\u00E1s larga es frente a 1/(\u03b6\u03c9\u2099) = ${tauCorr.toFixed(1)} s.</p>`;
 
     // ===== Plot PSD =====
     plotGeneric('plot-psd', [
-      { x: wArr, y: Sff.map(v => Math.max(v, 1e-20)), name: 'S_FF (entrada)', color: '#ff6b35', dash: 'dash' },
-      { x: wArr, y: Sxx.map(v => Math.max(v, 1e-20)), name: 'S_xx (salida)', color: '#00d4ff' },
-      { x: wArr, y: Hmag2.map(v => v * S0 * 0.1), name: '|H(\u03c9)|\u00B2 (escala)', color: '#00e676', dash: 'dot' },
+      { x: wArr, y: Sff.map(v => Math.max(v, 1e-20)), name: 'S_FF entrada (N\u00B2\u00B7s/rad)', color: '#ff6b35', dash: 'dash' },
+      { x: wArr, y: Sxx.map(v => Math.max(v, 1e-30)), name: 'S_xx salida (m\u00B2\u00B7s/rad)', color: '#00d4ff' },
     ], {
-      title: 'Densidad Espectral de Potencia',
+      title: 'Densidad espectral de potencia (bilateral, por rad/s)',
       xLabel: '\u03c9 (rad/s)',
       yLabel: 'PSD',
       yType: 'log',
@@ -213,49 +177,36 @@ export default function mount(container) {
 
     // ===== Time realization =====
     plotTimeSeries('plot-time', [
-      { x: tArr2, y: xArr, name: 'x(t) respuesta', color: '#00d4ff' },
-      { x: tArr2, y: fArr.map(f => f / k), name: 'F(t)/k (entrada escal.)', color: '#ff6b35', dash: 'dot' },
-    ], 'Realizacion Temporal de la Respuesta');
+      { x: tArr, y: xArr, name: 'x(t) respuesta', color: '#00d4ff' },
+      { x: tArr, y: fArr.map(f => f / k), name: 'F(t)/k (desplazamiento est\u00E1tico)', color: '#ff6b35', dash: 'dot' },
+      { x: [0, tEnd], y: [3 * sigmaX, 3 * sigmaX], name: '\u00B13\u03c3\u2093', color: '#ff5252', dash: 'dash', width: 1 },
+      { x: [0, tEnd], y: [-3 * sigmaX, -3 * sigmaX], name: '', color: '#ff5252', dash: 'dash', width: 1, showlegend: false },
+    ], 'Realizaci\u00F3n estacionaria de la respuesta', 'Tiempo (s)', 'x (m)');
 
     // ===== Histogram of response =====
-    const xSteady = xArr.slice(skipIdx);
     const nBins = 40;
-    const xMin = Math.min(...xSteady);
-    const xMax2 = Math.max(...xSteady);
-    const binW = (xMax2 - xMin) / nBins;
+    let xMin = Infinity, xMax2 = -Infinity;
+    for (const v of xArr) { if (v < xMin) xMin = v; if (v > xMax2) xMax2 = v; }
+    const binW = (xMax2 - xMin) / nBins || 1;
     const bins = new Array(nBins).fill(0);
     const binCenters = Array.from({ length: nBins }, (_, i) => xMin + (i + 0.5) * binW);
+    for (const val of xArr) bins[Math.min(Math.floor((val - xMin) / binW), nBins - 1)]++;
+    const density = bins.map(b => b / (xArr.length * binW));
 
-    for (const val of xSteady) {
-      const idx = Math.min(Math.floor((val - xMin) / binW), nBins - 1);
-      bins[idx]++;
-    }
-    // Normalize to density
-    const total = xSteady.length * binW;
-    const density = bins.map(b => b / total);
-
-    // Gaussian overlay
-    const gaussX = Array.from({ length: 100 }, (_, i) => xMin + (i / 99) * (xMax2 - xMin));
-    const gaussY = gaussX.map(x => (1 / (sampleRMS * Math.sqrt(2 * Math.PI))) * Math.exp(-0.5 * (x / sampleRMS) ** 2));
+    // Gaussian with the theoretical σ (what the histogram should approach)
+    const gaussX = Array.from({ length: 100 }, (_, i) => -4 * sigmaX + (i / 99) * 8 * sigmaX);
+    const gaussY = gaussX.map(x => (1 / (sigmaX * Math.sqrt(2 * Math.PI))) * Math.exp(-0.5 * (x / sigmaX) ** 2));
 
     const histData = [
-      {
-        x: binCenters, y: density, type: 'bar',
-        marker: { color: 'rgba(0,212,255,0.5)' },
-        name: 'Histograma',
-      },
-      {
-        x: gaussX, y: gaussY, type: 'scatter', mode: 'lines',
-        line: { color: '#ff6b35', width: 2 },
-        name: 'Gaussiana',
-      },
+      { x: binCenters, y: density, type: 'bar', marker: { color: 'rgba(0,212,255,0.5)' }, name: 'Histograma' },
+      { x: gaussX, y: gaussY, type: 'scatter', mode: 'lines', line: { color: '#ff6b35', width: 2 }, name: 'Gaussiana con \u03c3 te\u00F3rico' },
     ];
 
     const histLayout = {
       paper_bgcolor: '#12122a', plot_bgcolor: '#0a0a1a',
       font: { color: '#e0e0e0', family: 'Segoe UI, sans-serif', size: 12 },
       margin: { t: 40, r: 20, b: 50, l: 60 },
-      title: { text: 'Distribucion de x(t) vs Gaussiana', font: { size: 14 } },
+      title: { text: 'Distribuci\u00F3n de x(t) frente a la gaussiana', font: { size: 14 } },
       xaxis: { title: 'x (m)', gridcolor: '#1e1e3a', zerolinecolor: '#2a2a4a' },
       yaxis: { title: 'Densidad', gridcolor: '#1e1e3a', zerolinecolor: '#2a2a4a' },
       bargap: 0.05,
@@ -265,7 +216,7 @@ export default function mount(container) {
     Plotly.newPlot('plot-hist', histData, histLayout, { responsive: true, displayModeBar: false });
 
     // Animation
-    animator.setSolution(tArr2, xArr);
+    animator.setSolution(tArr, xArr);
     animator.play();
   }
 

@@ -1,0 +1,299 @@
+/* ===== Guided tour ===== */
+
+.header__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header__tour {
+  background: transparent;
+  border: 1px solid var(--accent-cyan);
+  color: var(--accent-cyan);
+  border-radius: var(--radius-sm);
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.header__tour:hover {
+  background: rgba(0, 212, 255, 0.12);
+}
+
+.home__tour {
+  margin-top: 24px;
+  font-size: 1rem;
+  padding: 12px 28px;
+}
+
+.home__tour-note {
+  margin-top: 10px;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+/* Panel: a column on the right of wide screens, a bottom sheet elsewhere */
+.tour {
+  --tour-width: 400px;
+  position: fixed;
+  z-index: 120;
+  right: 16px;
+  top: calc(var(--header-height) + 16px);
+  bottom: 16px;
+  width: var(--tour-width);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+  border: 1px solid var(--accent-cyan);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.app.tour-open .content {
+  padding-right: calc(400px + 40px);
+}
+
+.tour--min {
+  top: auto;
+  width: auto;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+
+.tour__pill {
+  background: var(--accent-cyan);
+  color: var(--bg-primary);
+  border: none;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+
+.tour__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px 8px 16px;
+}
+
+.tour__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tour__badge {
+  color: var(--accent-cyan);
+  font-weight: 700;
+  font-size: 0.75rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.tour__count {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.tour__head-btns {
+  display: flex;
+  gap: 4px;
+}
+
+.tour__icon {
+  width: 32px;
+  height: 32px;
+  background: none;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.tour__icon:hover {
+  border-color: var(--accent-cyan);
+}
+
+.tour__progress {
+  height: 3px;
+  background: var(--border-color);
+}
+
+.tour__progress span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-cyan), var(--accent-orange));
+  transition: width var(--transition-normal);
+}
+
+.tour__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px;
+}
+
+.tour__body p {
+  margin: 0 0 10px;
+}
+
+.tour__body ul,
+.tour__body ol {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+.tour__title {
+  margin: 0 0 10px;
+  font-size: 1.15rem;
+  color: var(--text-primary);
+}
+
+.tour__sub {
+  margin: 14px 0 6px;
+  font-size: 0.75rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--accent-orange);
+}
+
+.tour__eq {
+  font-family: 'Cambria Math', 'STIX Two Math', Georgia, serif;
+  background: var(--bg-primary);
+  border-left: 3px solid var(--accent-cyan);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  margin: 4px 0 6px;
+  overflow-x: auto;
+}
+
+.tour__list li {
+  margin-bottom: 4px;
+  color: var(--text-secondary);
+}
+
+.tour__exps {
+  list-style: none;
+  padding-left: 0 !important;
+}
+
+.tour__exp {
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+
+.tour__exp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tour__exp-title {
+  font-weight: 700;
+}
+
+.tour__try {
+  padding: 5px 12px;
+  font-size: 0.8rem;
+  flex-shrink: 0;
+}
+
+.tour__try:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.tour__exp-expect {
+  margin: 6px 0 0 !important;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.tour__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border-color);
+}
+
+.tour__foot .btn {
+  padding: 8px 14px;
+}
+
+.tour__foot .btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tour__step {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+/* A control just changed by "Probar" glows for a moment */
+@keyframes tour-flash {
+  0% { box-shadow: 0 0 0 2px var(--accent-yellow); }
+  100% { box-shadow: 0 0 0 2px transparent; }
+}
+
+.tour-flash {
+  border-radius: var(--radius-sm);
+  animation: tour-flash 1.6s ease-out;
+}
+
+@media (max-width: 1100px) {
+  .tour {
+    left: 12px;
+    right: 12px;
+    top: auto;
+    bottom: 12px;
+    width: auto;
+    max-height: 48vh;
+  }
+
+  .tour--min {
+    left: auto;
+  }
+
+  .app.tour-open .content {
+    padding-right: 24px;
+    padding-bottom: calc(48vh + 32px);
+  }
+}
+
+@media (max-width: 768px) {
+  .header__subtitle {
+    display: none;
+  }
+
+  .tour {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-radius: var(--radius) var(--radius) 0 0;
+    max-height: 52vh;
+  }
+
+  .tour--min {
+    left: auto;
+    right: 12px;
+    bottom: 12px;
+  }
+
+  .app.tour-open .content {
+    padding-bottom: calc(52vh + 16px);
+  }
+}

@@ -2,6 +2,7 @@
 // Ecuacion: [M]{x''} + [C]{x'} + [K]{x} = {F0*cos(wt), 0}
 
 import { solve, extractComponent } from '../../engine/ode-solver.js';
+import { chooseTimeStep } from '../../engine/timestep.js';
 import { solveEigen2x2, buildChainMatrices } from '../../engine/eigen2dof.js';
 import { createSlider, createActions, getValue } from '../../ui/controls.js';
 import { plotTimeSeries, plotGeneric, purge } from '../../ui/plotter.js';
@@ -172,8 +173,19 @@ export default function mount(container) {
       (-K[1][0] * y[0] - K[1][1] * y[2] - C[1][0] * y[1] - C[1][1] * y[3]) / m2,
     ];
 
-    const tEnd = 15;
-    const dt = 0.005;
+    // Gershgorin bounds on M⁻¹K (ω²) and M⁻¹C (damping rate) give the fastest
+    // rate in the solution; a fixed 0.005 s step diverges with light masses and
+    // heavy dampers (c/m up to 1000 1/s)
+    const ms = [m1, m2];
+    const kRate = Math.max(...[0, 1].map(i => (Math.abs(K[i][0]) + Math.abs(K[i][1])) / ms[i]));
+    const cRate = Math.max(...[0, 1].map(i => (Math.abs(C[i][0]) + Math.abs(C[i][1])) / ms[i]));
+    const step = chooseTimeStep({
+      omegaMax: Math.max(Math.sqrt(kRate), cRate, w),
+      Texc: 2 * Math.PI / w,
+      tEnd: Math.min(Math.max(15, 6 * Math.PI / w), 120),
+      maxSteps: 30000,
+    });
+    const { dt, tEnd } = step;
     const sol = solve(f_ode, [x10, v10, x20, v20], [0, tEnd], dt);
 
     const tArr = sol.t;
@@ -210,7 +222,7 @@ export default function mount(container) {
     plotGeneric('plot-frf', [
       { x: wArr, y: frf.mag1, name: '|X\u2081(\u03c9)|', color: '#00d4ff' },
       { x: wArr, y: frf.mag2, name: '|X\u2082(\u03c9)|', color: '#ff6b35' },
-      { x: [w], y: [frfCurrent.mag1[0]], name: 'Actual X\u2081', color: '#ffd740' },
+      { x: [w], y: [frfCurrent.mag1[0]], name: 'Actual X\u2081', color: '#ffd740', mode: 'markers', size: 11 },
     ], {
       title: 'Respuesta en Frecuencia (FRF)',
       xLabel: '\u03c9 (rad/s)',

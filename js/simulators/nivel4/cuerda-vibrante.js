@@ -181,6 +181,7 @@ export default function mount(container) {
     for (let n = 0; n < Math.min(Nmodes, 6); n++) {
       info += `<div class="info-chip"><span class="info-chip__label">\u03c9${sub(n+1)} =</span><span class="info-chip__value">${omegas[n].toFixed(2)} rad/s</span></div>`;
     }
+    if (T1 < 2) info += `<p class="sim-note">La animaci\u00F3n va ${(2 / T1).toFixed(1)} veces m\u00E1s lenta que la realidad (un periodo del modo 1 cada 2 s).</p>`;
     document.getElementById('sim-info').innerHTML = info;
 
     // ===== Plot snapshots at different times =====
@@ -246,6 +247,7 @@ export default function mount(container) {
 
     // Animation
     animator.setSolution(xArr, tArr, uMatrix);
+    animator.setSpeed(Math.min(1, T1 / 2));
     animator.play();
   }
 

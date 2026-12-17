@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/sidebar.css">
   <link rel="stylesheet" href="css/simulator.css">
+  <link rel="stylesheet" href="css/tour.css">
   <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
 </head>
 <body>
@@ -17,7 +18,10 @@
         <span class="header__logo">VIBROPEDIA</span>
         <span class="header__subtitle">Simuladores de Vibraciones</span>
       </div>
-      <button class="header__toggle" id="sidebar-toggle" aria-label="Toggle sidebar">&#9776;</button>
+      <div class="header__actions">
+        <button class="header__tour" id="tour-btn" title="Tour guiado por los 18 laboratorios">&#9654; Tour</button>
+        <button class="header__toggle" id="sidebar-toggle" aria-label="Toggle sidebar">&#9776;</button>
+      </div>
     </header>
 
     <!-- Sidebar -->

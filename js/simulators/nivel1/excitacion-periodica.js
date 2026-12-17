@@ -5,7 +5,7 @@ import { solve, extractComponent } from '../../engine/ode-solver.js';
 import { chooseTimeStep } from '../../engine/timestep.js';
 import { fourierCoefficients, reconstructSignal, exactWaveform } from '../../engine/fourier.js';
 import { createSlider, createSelect, createActions, getValue } from '../../ui/controls.js';
-import { plotTimeSeries, purge } from '../../ui/plotter.js';
+import { plotTimeSeries, purge, plotRaw } from '../../ui/plotter.js';
 
 export default function mount(container) {
   container.innerHTML = `
@@ -169,7 +169,7 @@ export default function mount(container) {
     const fMax = Math.max(...harm.map(h => h.Fn)) || 1;
     const xMaxH = Math.max(...harm.map(h => h.Xn)) || 1;
     const fr = harm.map(h => h.n * freq);
-    Plotly.newPlot('plot-spectrum', [
+    plotRaw('plot-spectrum', [
       { x: fr, y: harm.map(h => h.Fn / fMax), type: 'bar', name: '|F\u2099| (relativa)', marker: { color: '#ff6b35' } },
       { x: fr, y: harm.map(h => h.Xn / xMaxH), type: 'bar', name: '|X\u2099| (relativa)', marker: { color: '#00d4ff' } },
     ], {
@@ -182,7 +182,7 @@ export default function mount(container) {
       yaxis: { title: 'Amplitud relativa', gridcolor: '#1e1e3a', zerolinecolor: '#2a2a4a' },
       shapes: [{ type: 'line', x0: wn / (2 * Math.PI), x1: wn / (2 * Math.PI), yref: 'paper', y0: 0, y1: 1, line: { color: '#ff5252', dash: 'dash', width: 1.5 } }],
       legend: { bgcolor: 'rgba(18,18,42,0.8)', bordercolor: '#1e1e3a', font: { size: 11 } },
-    }, { responsive: true, displayModeBar: false });
+    });
   }
 
   function reset() {

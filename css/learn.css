@@ -1,0 +1,145 @@
+/* ===== Learning: teacher panel steps, quizzes, lab bar, progress ===== */
+
+.header__switch {
+  min-width: 42px;
+  background: transparent;
+  border: 1px solid var(--border-light);
+  color: var(--text-primary);
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.header__switch:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+
+/* Equations (MathML) */
+math { font-family: 'Cambria Math', 'STIX Two Math', 'Latin Modern Math', 'Libertinus Math', math; font-size: 1.08em; }
+.math-block { margin: 8px 0 10px; padding: 8px 10px; background: var(--bg-primary); border-left: 3px solid var(--accent-cyan); border-radius: var(--radius-sm); overflow-x: auto; }
+.math-block math { font-size: 1.15em; }
+.math-fallback { color: var(--accent-yellow); font-size: 0.85em; }
+
+/* Teacher panel: the three steps */
+.tour__tabs { display: flex; gap: 4px; margin: 0 0 12px; }
+.tour__tab {
+  flex: 1;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 7px 4px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: 0.8rem; font-weight: 600;
+  cursor: pointer;
+}
+.tour__tab.active { border-color: var(--accent-cyan); color: var(--accent-cyan); background: rgba(0, 212, 255, 0.08); }
+.tour__check {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 1px solid var(--border-light); font-size: 0.7rem; line-height: 1;
+}
+.tour__check.is-on { background: var(--accent-green); border-color: var(--accent-green); color: var(--bg-primary); }
+
+.lesson p { margin: 0 0 10px; }
+.lesson h4 { margin: 14px 0 6px; font-size: 0.95rem; color: var(--accent-cyan); }
+.lesson ul, .lesson ol { margin: 0 0 10px; padding-left: 20px; }
+.lesson li { margin-bottom: 4px; }
+.lesson .note { border-left: 3px solid var(--accent-yellow); padding: 6px 10px; background: rgba(255, 215, 64, 0.06); border-radius: var(--radius-sm); margin: 8px 0 10px; color: var(--text-secondary); }
+.lesson table { border-collapse: collapse; margin: 6px 0 12px; font-size: 0.82rem; width: 100%; }
+.lesson th, .lesson td { border: 1px solid var(--border-light); padding: 4px 6px; text-align: left; }
+.lesson th { color: var(--accent-cyan); font-weight: 600; }
+.tour__refs li { font-size: 0.82rem; }
+.tour__next-step { display: flex; justify-content: flex-end; gap: 8px; margin: 14px 0 4px; }
+
+.tour__exp.is-done { border-color: rgba(0, 230, 118, 0.5); }
+.tour__exp-predict { margin: 6px 0 0 !important; color: var(--accent-yellow); font-size: 0.8rem; font-style: italic; }
+
+/* Quiz */
+.quiz { list-style: none; padding-left: 0 !important; counter-reset: quiz; }
+.quiz__intro { color: var(--text-secondary); font-size: 0.85rem; }
+.quiz__q { counter-increment: quiz; border: 1px solid var(--border-light); border-radius: var(--radius-sm); padding: 8px 10px; margin-bottom: 10px; }
+.quiz__q.is-right { border-color: var(--accent-green); }
+.quiz__q.is-wrong { border-color: var(--accent-red); }
+.quiz__prompt { margin: 0 0 6px !important; font-weight: 600; }
+.quiz__prompt::before { content: counter(quiz) ". "; color: var(--accent-cyan); }
+.quiz__tag { display: inline-block; font-size: 0.68rem; font-weight: 700; color: var(--bg-primary); background: var(--accent-orange); border-radius: 3px; padding: 0 5px; margin-right: 4px; vertical-align: 1px; }
+.quiz__choices { display: flex; flex-direction: column; gap: 4px; }
+.quiz__choice { display: flex; gap: 8px; align-items: flex-start; padding: 4px 6px; border-radius: var(--radius-sm); cursor: pointer; font-size: 0.86rem; }
+.quiz__choice:hover { background: var(--bg-panel-hover); }
+.quiz__choice input { margin-top: 4px; accent-color: var(--accent-cyan); }
+.quiz__choice.is-answer { background: rgba(0, 230, 118, 0.12); }
+.quiz__num { display: flex; align-items: center; gap: 8px; }
+.quiz__num input { width: 120px; padding: 5px 8px; background: var(--bg-primary); border: 1px solid var(--border-light); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 0.9rem; }
+.quiz__num span { color: var(--text-secondary); }
+.quiz__feedback { margin-top: 6px; font-size: 0.84rem; color: var(--text-secondary); }
+.quiz__q.is-right .quiz__feedback { color: #9fe8c0; }
+.quiz__result { padding: 8px 10px; border-radius: var(--radius-sm); font-weight: 600; margin: 4px 0; }
+.quiz__result.is-pass { background: rgba(0, 230, 118, 0.12); color: var(--accent-green); }
+.quiz__result.is-fail { background: rgba(255, 82, 82, 0.1); color: var(--accent-red); }
+
+/* Bar on top of every laboratory */
+.lab-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  margin: 0 0 14px; padding: 8px 10px;
+  background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: var(--radius);
+}
+.lab-cycle { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.lab-cycle__step {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px; background: transparent;
+  border: 1px solid var(--border-light); border-radius: 999px;
+  color: var(--text-primary); font-size: 0.8rem; font-weight: 600; cursor: pointer;
+}
+.lab-cycle__step:hover { border-color: var(--accent-cyan); }
+.lab-cycle__num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border-radius: 50%; background: var(--border-light); font-size: 0.7rem;
+}
+.lab-cycle__step.is-done { border-color: rgba(0, 230, 118, 0.6); }
+.lab-cycle__step.is-done .lab-cycle__num { background: var(--accent-green); color: var(--bg-primary); }
+.lab-cycle__sep { color: var(--text-dim); }
+.lab-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.lab-tool {
+  background: transparent; border: 1px solid var(--border-light); border-radius: var(--radius-sm);
+  color: var(--text-secondary); padding: 5px 10px; font-size: 0.78rem; cursor: pointer;
+}
+.lab-tool:hover { color: var(--accent-cyan); border-color: var(--accent-cyan); }
+.lab-ref {
+  margin: -6px 0 14px; padding: 8px 12px; font-size: 0.82rem;
+  border: 1px dashed var(--accent-yellow); border-radius: var(--radius); color: var(--text-secondary);
+}
+.lab-ref__title { color: var(--accent-yellow); font-weight: 600; margin-right: 8px; }
+.lab-ref__list { display: inline; list-style: none; padding: 0; }
+.lab-ref__list li { display: inline-block; margin-right: 14px; }
+
+/* Sidebar progress */
+.nav-item__prog { display: inline-flex; gap: 3px; margin-left: auto; padding-left: 6px; flex-shrink: 0; }
+.nav-item__prog i { width: 6px; height: 6px; border-radius: 50%; background: var(--border-light); }
+.nav-item__prog i.on { background: var(--accent-green); }
+
+/* Home */
+.home__cycle { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 0 auto 20px; max-width: 1100px; }
+.home__cycle-step { background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: var(--radius); padding: 14px 16px; }
+.home__cycle-step span { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; align-items: center; justify-content: center; background: var(--accent-cyan); color: var(--bg-primary); font-weight: 800; margin-right: 8px; }
+.home__cycle-step b { font-size: 1rem; }
+.home__cycle-step p { color: var(--text-secondary); font-size: 0.85rem; margin-top: 6px; }
+.home__progress { max-width: 1100px; margin: 0 auto 20px; }
+.home__progress-head { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 6px; }
+.home__bar { height: 6px; background: var(--border-color); border-radius: 3px; overflow: hidden; }
+.home__bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent-cyan), var(--accent-green)); }
+.home__bar--small { height: 4px; margin-top: 10px; }
+
+/* Machine diagnostics labs */
+.sim-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.sim-table th, .sim-table td { border-bottom: 1px solid var(--border-color); padding: 6px 8px; text-align: left; }
+.sim-table th { color: var(--accent-cyan); font-weight: 600; }
+.sim-table td.num { font-family: Consolas, monospace; text-align: right; }
+.zone-A { color: var(--accent-green); }
+.zone-B { color: #b2ff59; }
+.zone-C { color: var(--accent-yellow); }
+.zone-D { color: var(--accent-red); }
+.control--check { display: flex; align-items: center; gap: 8px; }
+.control--check input { accent-color: var(--accent-cyan); width: 16px; height: 16px; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.sim-note { color: var(--text-secondary); font-size: 0.82rem; margin-top: 8px; }

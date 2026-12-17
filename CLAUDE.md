@@ -4,14 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Vibropedia is a single-page web application with 18 interactive mechanical vibration simulators organized in 5 educational levels. It uses vanilla JS (ES modules), Canvas 2D animations, and Plotly.js for plotting. No build step — served directly as static files.
+Vibropedia is a single-page web application that works as an interactive vibration teacher: 31 labs in 9 educational levels, each with a lesson (read), guided experiments (simulate) and a quiz (verify). It uses vanilla JS (ES modules), Canvas 2D animations, and Plotly.js for plotting. No build step — served directly as static files.
 
 ## Commands
 
 ```bash
 npm install                 # dev dependencies: esbuild, jsdom, plotly.js-cartesian-dist-min
 npm start                   # node server.js → http://localhost:8080 (dev version, Plotly via CDN)
-npm test                    # tests/physics, smoke and tour (node:test)
+npm test                    # physics, diagnostics, lessons, smoke, tour, i18n (node:test)
+npm run math                # regenerate js/lessons/math.generated.js after editing a lesson equation
 node --test --test-name-pattern="rotor" tests/physics.test.mjs   # a subset
 npm run build               # dist/Vibropedia.html: single file, works offline via file://
 npm run test:single         # checks dist/Vibropedia.html (run after build)
@@ -20,7 +21,7 @@ npm run test:single         # checks dist/Vibropedia.html (run after build)
 `iniciar.bat` opens `Vibropedia.html` (next to it or in `dist/`) and falls back to `node server.js`.
 CI (`.github/workflows/ci.yml`) runs the tests, builds the single file and uploads it as the `Vibropedia-html` artifact.
 
-**Single-file build** (`scripts/build-single.mjs`): esbuild bundles `js/app.js` as an IIFE (the literal `import()` calls in `LOADERS` are inlined), Plotly cartesian 2.27.0 is inlined from node_modules (must match the CDN version in `index.html`, the script checks), and the three CSS files are inlined. Only `scatter`, `bar` and `heatmap` traces are used; a new trace type must exist in the cartesian bundle.
+**Single-file build** (`scripts/build-single.mjs`): esbuild bundles `js/app.js` as an IIFE (the literal `import()` calls in `LOADERS` are inlined), Plotly cartesian 2.27.0 is inlined from node_modules (must match the CDN version in `index.html`, the script checks), and every stylesheet linked from `index.html` is inlined. Only `scatter`, `bar` and `heatmap` traces are used; a new trace type must exist in the cartesian bundle.
 
 ## Architecture
 
@@ -32,13 +33,19 @@ const module = await LOADERS[`${levelId}/${simId}`]();
 currentCleanup = module.default(content) || null;
 ```
 
-The `LEVELS` array in `app.js` defines the navigation. Adding a simulator means adding an entry to `LEVELS` and to `LOADERS`, creating the file, and adding its stop to `js/tour/tour-content.js`; `tests/smoke.test.mjs` checks every menu entry has a loader and mounts it, and `tests/tour.test.mjs` checks the tour follows the menu.
+The `LEVELS` array in `app.js` defines the navigation. Adding a simulator means adding an entry to `LEVELS` and to `LOADERS`, creating the file, adding its stop to the tour (`js/tour/tour-content.js` or `tour-labs-6-9.js`, plus `tour-content-en.js`) and its lesson to `js/lessons/nivelN.js` (then `npm run math`); `tests/smoke.test.mjs` checks every menu entry has a loader and mounts it, and `tests/tour.test.mjs` checks the tour follows the menu.
 
 After mounting a page the router dispatches `window` event `vibropedia:route` (`detail.route` is `'home'` or `'nivelN/sim-id'`).
 
-### Guided tour (`js/ui/tour.js`, `js/tour/tour-content.js`)
+### Teacher panel / guided tour (`js/ui/tour.js`, `js/tour/`, `js/lessons/`)
 
-Side panel (bottom sheet below 1100 px) opened from `#tour-btn` or `#home-tour`. Steps: intro, one per lab in menu order, outro. Each lab has `what`, `equation`, `watch[]` and `experiments[]` with `{label, set: {controlId: value}, tab?, click?, expect}`. `applyExperiment(root, exp)` resets every control to its default (`input.defaultValue`, `option.defaultSelected`), sets selects (two passes, because some rebuild other selects), then sliders, then clicks `click` and the chart tab. Values must lie on the slider's step. The `expect` texts quote numbers from the simulator; `tests/tour.test.mjs` applies every experiment. State is kept in localStorage `vibropedia.tour`.
+Side panel (bottom sheet below 1100 px) opened from `#tour-btn` ("Aprender") or `#home-tour`. Steps: intro, one per lab in menu order (31), outro. Each lab step has three tabs: read (lesson from `js/lessons`), sim (watch list + experiments with a `.tour__try` button, shown after `[data-act="read-done"]`), verify (quiz). Quiz answers are `choice` (index) or `num` (value + relative tol); `sim: true` marks questions answered from the simulator. Progress is stored in localStorage `vibropedia.progress` (pass at 70 %). Each lab has `what`, `equation`, `watch[]` and `experiments[]` with `{label, set: {controlId: value}, tab?, click?, expect}`. `applyExperiment(root, exp)` resets every control to its default (`input.defaultValue`, `option.defaultSelected`), sets selects (two passes, because some rebuild other selects), then sliders, then clicks `click` and the chart tab. Values must lie on the slider's step. The `expect` texts quote numbers from the simulator; `tests/tour.test.mjs` applies every experiment. State is kept in localStorage `vibropedia.tour`.
+
+Lessons (`js/lessons/nivel1..9.js`, merged in `index.js`): `read {es, en}` HTML with `$$…$$` (block) / `$…$` (inline) LaTeX, `assumptions {es, en}` (state which figures are didactic), `refs[]`, `quiz[]`. LaTeX is precompiled to MathML by `scripts/build-math.mjs` (temml) into `js/lessons/math.generated.js`; `tests/lessons.test.mjs` fails if it is stale.
+
+### Lab toolbar, units and language
+
+`js/ui/lab-shell.js` adds to each lab: "Guardar referencia" (overlay a frozen run, dashed, on every chart), CSV and PNG export of visible charts. `js/ui/settings.js` holds `units` (SI/imperial, converted at display by `js/ui/units.js`) and `lang` (es/en). English uses `js/i18n/i18n.js`: `t()` tries an exact match in `js/i18n/en.js`, then longest phrases, then the `EN_RULES` regexes; `watch(root)` translates DOM changes via MutationObserver; elements with `data-noi18n` are skipped. Tour text in English comes from `js/tour/tour-content-en.js` (`TOUR_EN[route]`); lessons carry their own `en`. `tests/i18n.test.mjs` mounts every lab in English and fails on leftover Spanish. New UI strings need a dictionary entry.
 
 ### Simulator Module Contract
 
@@ -70,6 +77,11 @@ export default function mount(container) {
 | `rotor.js` | Jeffcott rotor | `unbalanceResponse` (anisotropic bearings, forward/backward whirl), `steadyOrbit`, `speedRegion` |
 | `absorber.js` | Vibration absorber | `denHartogOptimum`, `absorberAmplitudes` |
 | `nonlinear.js` | Nonlinear 1-DOF | `nonlinearRhs`, `solveCoulomb` (stick-slip), `divergenceIndex`, pendulum with L = 1 m |
+| `signal.js` | Sampling and spectra | `fft`, `WINDOWS`/`windowStats`, `aliasFrequency`, `averagedSpectrum`, `envelope`, `synchronousVector`, seeded `rng`/`gaussian` |
+| `machine.js` | Machine diagnostics | `bearingFrequencies` (BPFO/BPFI/BSF/FTF), `gearFrequencies`, `ISO_VELOCITY`/`zoneOf`, `isoShaftBoundaries`, `jeffcott1X` |
+| `rotordyn.js` | Rotordynamics | `whirlFrequencies`/`forwardCriticals` (gyroscopic Campbell), `thresholdSpeed`/`simulateWhirl` (oil whirl/whip), `balanceSinglePlane`/`balanceTwoPlane`, `torsionalModes` |
+| `modaltest.js` | Modal testing | `impactTest` (H1, coherence, windows), `logDecrement`, `zetaHalfPower`, `transmissibility`/`isolationEfficiency` |
+| `poly.js` | Complex and polynomial helpers | `cadd`/`cmul`/…, `polyRoots`, `solve2` |
 
 **Integration rule:** never hard-code `dt`. Use `chooseTimeStep` with the fastest rate of the system (ωn, the fast overdamped root, or a Gershgorin bound of M⁻¹K and M⁻¹C) and the forcing frequency. A fixed 0.005 s step made several simulators return NaN.
 
@@ -115,7 +127,7 @@ Layout uses CSS Grid: header row + sidebar column + content area. Responsive at 
 
 ## Conventions
 
-- **Language:** Spanish UI labels, English code/comments
+- **Language:** Spanish UI labels (with English via `js/i18n/en.js`), English code/comments
 - **Subscripts:** Unicode subscript helper `sub(n)` converts digits to `₀₁₂₃₄₅₆₇₈₉` — currently duplicated as a local function in each simulator that uses it (nivel3, nivel4, nivel5)
 - **Module system:** ES modules in browser (`import/export`), CommonJS in server.js (`require`)
 - **No external runtime deps:** Only Plotly.js (CDN in index.html, inlined in the single file)

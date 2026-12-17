@@ -1,5 +1,5 @@
 // Revisa el archivo único dist/Vibropedia.html (correr antes `npm run build`):
-// que no dependa de nada externo y que el código empaquetado abra los 18
+// que no dependa de nada externo y que el código empaquetado abra los 31
 // simuladores. Plotly se reemplaza por un registrador (jsdom no dibuja SVG).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,7 +25,7 @@ test('no carga nada de fuera del archivo', { skip: !exists }, () => {
   assert.doesNotMatch(scripts[1], /\bimport\s*\(/, 'quedó un import() dinámico');
 });
 
-test('el código empaquetado abre los 18 simuladores sin errores', { skip: !exists }, async () => {
+test('el código empaquetado abre los 31 simuladores sin errores', { skip: !exists }, async () => {
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
   const bodyHtml = html.replace(/<script>[\s\S]*?<\/script>/g, '');
   const dom = new JSDOM(bodyHtml, { url: 'file:///Vibropedia.html', runScripts: 'outside-only', pretendToBeVisual: true });
@@ -48,7 +48,7 @@ test('el código empaquetado abre los 18 simuladores sin errores', { skip: !exis
   await wait(50);
   const routes = [...window.document.querySelectorAll('[data-route]')]
     .map(a => a.dataset.route).filter(r => r.includes('nivel'));
-  assert.equal(new Set(routes).size, 18);
+  assert.equal(new Set(routes).size, 31);
   for (const r of new Set(routes)) {
     plots.clear();
     window.location.hash = r;
@@ -57,12 +57,16 @@ test('el código empaquetado abre los 18 simuladores sin errores', { skip: !exis
     assert.doesNotMatch(content, /no encontrado|Error cargando/i, `${r}: ${content.slice(0, 120)}`);
     assert.ok(plots.size > 0, `${r} no dibujó gráficas`);
   }
-  // The guided tour is part of the bundle: open it on the rotor and try an experiment
+  // The interactive teacher is part of the bundle: open it on the rotor, read, try an experiment
+  window.location.hash = '#/nivel5/rotor-desbalanceado';
+  await wait(150);
   window.document.getElementById('tour-btn').click();
   const panel = window.document.getElementById('tour');
   assert.ok(panel, 'el botón Tour no abrió el panel');
-  assert.match(panel.textContent, /Laboratorio \d+ de 18/);
+  assert.match(panel.textContent, /Laboratorio \d+ de 31/);
+  assert.ok(panel.querySelector('.lesson math'), 'la lección no trae ecuaciones MathML');
   const rpm = window.document.getElementById('p-rpm');
+  panel.querySelector('[data-act="read-done"]').click();
   panel.querySelector('.tour__try').click();
   await wait(300);
   assert.equal(rpm.value, '250', 'Probar no aplicó el experimento');

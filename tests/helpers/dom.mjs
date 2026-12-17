@@ -39,6 +39,7 @@ export function setupDom() {
   };
   globalThis.cancelAnimationFrame = window.cancelAnimationFrame = id => { clearTimeout(id); rafQueue.delete(id); };
   globalThis.ResizeObserver = window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+  globalThis.MutationObserver = window.MutationObserver;
 
   const resolve = el => (typeof el === 'string' ? window.document.getElementById(el) : el);
   globalThis.Plotly = window.Plotly = {

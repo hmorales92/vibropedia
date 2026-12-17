@@ -6,7 +6,7 @@ import { participationPercent } from '../../engine/modal.js';
 import { chooseTimeStep } from '../../engine/timestep.js';
 import { buildChainMatricesN, solveEigenNxN, matVecMul } from '../../engine/eigenNdof.js';
 import { createSlider, createSelect, createActions, getValue } from '../../ui/controls.js';
-import { plotTimeSeries, plotGeneric, purge } from '../../ui/plotter.js';
+import { plotTimeSeries, plotGeneric, purge, plotRaw } from '../../ui/plotter.js';
 import { createAnimatorNDOF } from '../../ui/animator-ndof.js';
 
 const COLORS = ['#00d4ff', '#ff6b35', '#00e676', '#b388ff', '#ffd740', '#ff5252',
@@ -340,7 +340,7 @@ export default function mount(container) {
       yaxis: { title: 'Error RMS (%)' },
     };
 
-    Plotly.newPlot('plot-error', errData, errLayout, { responsive: true, displayModeBar: false });
+    plotRaw('plot-error', errData, errLayout);
 
     // ===== Animation (full response) =====
     animator.setSolution(tArr, xFull);

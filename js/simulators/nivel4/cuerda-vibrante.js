@@ -3,7 +3,7 @@
 // Solucion por superposicion modal (serie de Fourier)
 
 import { createSlider, createSelect, createActions, getValue } from '../../ui/controls.js';
-import { plotGeneric, plotTimeSeries, purge } from '../../ui/plotter.js';
+import { plotGeneric, plotTimeSeries, purge, plotRaw } from '../../ui/plotter.js';
 import { createAnimatorContinuous } from '../../ui/animator-continuous.js';
 
 const COLORS = ['#00d4ff', '#ff6b35', '#00e676', '#b388ff', '#ffd740', '#ff5252',
@@ -243,7 +243,7 @@ export default function mount(container) {
       xaxis: { title: 'Modo' },
       yaxis: { title: 'Amplitud |C\u2099|' },
     };
-    Plotly.newPlot('plot-spectrum', specData, specLayout, { responsive: true, displayModeBar: false });
+    plotRaw('plot-spectrum', specData, specLayout);
 
     // Animation
     animator.setSolution(xArr, tArr, uMatrix);

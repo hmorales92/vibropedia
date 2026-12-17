@@ -1,5 +1,14 @@
 // ===== UI Controls Generator =====
 
+import { toDisplay, fmtNum } from './units.js';
+
+// Read-out of a slider value in the selected unit system (sliders run in SI)
+function showValue(v, unit, decimals) {
+  const d = toDisplay(v, unit);
+  if (d.unit === unit) return `${Number(v).toFixed(decimals)} ${unit}`.trim();
+  return `${fmtNum(d.value, 4)} ${d.unit}`;
+}
+
 /**
  * Create a slider control element.
  * @param {object} config
@@ -22,7 +31,7 @@ export function createSlider({ id, label, min, max, value, step, unit, onChange 
   wrap.innerHTML = `
     <div class="control__header">
       <label class="control__label" for="${id}">${label}</label>
-      <span class="control__value" id="${id}-val">${Number(value).toFixed(decimals)} ${unit}</span>
+      <span class="control__value" id="${id}-val">${showValue(value, unit, decimals)}</span>
     </div>
     <input type="range" class="control__slider" id="${id}"
       min="${min}" max="${max}" value="${value}" step="${step}">
@@ -33,7 +42,7 @@ export function createSlider({ id, label, min, max, value, step, unit, onChange 
 
   slider.addEventListener('input', () => {
     const v = parseFloat(slider.value);
-    display.textContent = `${v.toFixed(decimals)} ${unit}`;
+    display.textContent = showValue(v, unit, decimals);
     if (onChange) onChange(v);
   });
 
@@ -104,4 +113,28 @@ export function createActions(onSimulate, onReset) {
 export function getValue(id) {
   const el = document.getElementById(id);
   return el ? parseFloat(el.value) : 0;
+}
+
+/**
+ * Create a checkbox control.
+ * @param {{id:string, label:string, checked?:boolean, onChange?:Function}} config
+ * @returns {HTMLElement}
+ */
+export function createCheck({ id, label, checked = false, onChange }) {
+  const wrap = document.createElement('div');
+  wrap.className = 'control control--check';
+  wrap.innerHTML = `<input type="checkbox" id="${id}" ${checked ? 'checked' : ''}><label class="control__label" for="${id}">${label}</label>`;
+  const box = wrap.querySelector('input');
+  box.addEventListener('change', () => { if (onChange) onChange(box.checked); });
+  return wrap;
+}
+
+/** Read a select's value or a checkbox state by id. */
+export function getSelect(id) {
+  const el = document.getElementById(id);
+  return el ? el.value : '';
+}
+export function getCheck(id) {
+  const el = document.getElementById(id);
+  return !!el?.checked;
 }

@@ -1,4 +1,4 @@
-// Revisa el tour guiado: que cubra los 18 laboratorios en el orden del menú,
+// Revisa el profesor interactivo: que cubra los 31 laboratorios en el orden del menú,
 // que cada experimento use controles que existen con valores dentro de su
 // rango, y que el panel funcione dentro de la app (abrir, avanzar, Probar).
 import test from 'node:test';
@@ -15,10 +15,10 @@ const menu = [...appSrc.matchAll(/id: '(nivel\d)',[\s\S]*?sims: \[([\s\S]*?)\]/g
   .flatMap(([, level, sims]) => [...sims.matchAll(/\{ id: '([a-z0-9-]+)'/g)].map(m => `${level}/${m[1]}`));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-test('el tour recorre los 18 laboratorios en el orden del menú', () => {
-  assert.equal(menu.length, 18);
+test('el tour recorre los 31 laboratorios en el orden del menú', () => {
+  assert.equal(menu.length, 31);
   assert.deepEqual(TOUR_LABS.map(l => l.route), menu);
-  assert.equal(TOUR_STEPS.length, 20);
+  assert.equal(TOUR_STEPS.length, 33);
   for (const lab of TOUR_LABS) {
     assert.ok(lab.title && lab.what && lab.equation, `${lab.route}: falta texto`);
     assert.ok(lab.watch.length >= 2, `${lab.route}: pocas cosas que observar`);
@@ -58,6 +58,7 @@ for (const lab of TOUR_LABS) {
         for (const [id, value] of Object.entries(exp.set || {})) {
           const el = c.querySelector(`#${id}`);
           if (el.type === 'range') assert.equal(Number(el.value), Number(value), `${where}: ${id} no quedó en ${value}`);
+          else if (el.type === 'checkbox') assert.equal(el.checked, !!value, `${where}: ${id} no quedó en ${value}`);
           else assert.equal(el.value, String(value), `${where}: ${id} no quedó en ${value}`);
         }
         // Controls the experiment does not name are back at their defaults
@@ -115,12 +116,39 @@ test('el panel del tour funciona dentro de la app', async () => {
   await wait(200);
   assert.equal(window.location.hash, '#/nivel1/masa-resorte');
   assert.match(panel.textContent, /Masa-resorte simple/);
-  assert.match(panel.textContent, /Laboratorio 1 de 18/);
+  assert.match(panel.textContent, /Laboratorio 1 de 31/);
+  // A new student starts the cycle at "Leer"
+  assert.ok(panel.querySelector('.tour__tab[data-tab="read"]').classList.contains('active'));
+  assert.ok(panel.querySelector('.lesson math'), 'la lección no tiene ecuaciones');
+  panel.querySelector('[data-act="read-done"]').click();
+  assert.ok(panel.querySelector('.tour__tab[data-tab="sim"]').classList.contains('active'));
+  assert.ok(panel.querySelector('.tour__exp-predict'), 'falta la invitación a predecir');
 
   panel.querySelector('.tour__try[data-exp="0"]').click();
   await wait(400);
   assert.equal(document.getElementById('p-k').value, '200');
   assert.match(document.getElementById('sim-info').textContent, /10\.000/);
+  assert.ok(panel.querySelector('.tour__exp-expect'), 'no apareció la explicación tras Probar');
+
+  // Verificar: answer every question right and the laboratory is understood
+  const { LESSONS } = await import('../js/lessons/index.js');
+  const quiz = LESSONS['nivel1/masa-resorte'].quiz;
+  panel.querySelector('[data-act="to-verify"]').click();
+  quiz.forEach((q, i) => {
+    if (q.type === 'num') {
+      const el = panel.querySelector(`input[data-q="${i}"]`);
+      el.value = String(q.answer);
+      el.dispatchEvent(new window.Event('input', { bubbles: true }));
+    } else {
+      const el = panel.querySelector(`input[data-q="${i}"][value="${q.answer}"]`);
+      el.checked = true;
+      el.dispatchEvent(new window.Event('change', { bubbles: true }));
+    }
+  });
+  panel.querySelector('[data-act="quiz-check"]').click();
+  assert.match(panel.textContent, new RegExp(`${quiz.length} de ${quiz.length} correctas`));
+  const prog = JSON.parse(window.localStorage.getItem('vibropedia.progress'))['nivel1/masa-resorte'];
+  assert.ok(prog.read && prog.sim && prog.passed, 'el progreso no quedó guardado');
 
   // Opening another laboratory from the menu moves the tour with the user
   window.location.hash = '#/nivel5/rotor-desbalanceado';

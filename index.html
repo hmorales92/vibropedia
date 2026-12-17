@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Vibropedia - Simuladores de Vibraciones Mecanicas</title>
+  <title>Vibropedia - Simulador y profesor de vibraciones mecánicas</title>
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/sidebar.css">
   <link rel="stylesheet" href="css/simulator.css">
   <link rel="stylesheet" href="css/tour.css">
+  <link rel="stylesheet" href="css/learn.css">
   <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
 </head>
 <body>
@@ -16,10 +17,12 @@
     <header class="header">
       <div class="header__brand">
         <span class="header__logo">VIBROPEDIA</span>
-        <span class="header__subtitle">Simuladores de Vibraciones</span>
+        <span class="header__subtitle">Simulador y profesor de vibraciones</span>
       </div>
       <div class="header__actions">
-        <button class="header__tour" id="tour-btn" title="Tour guiado por los 18 laboratorios">&#9654; Tour</button>
+        <button class="header__tour" id="tour-btn">&#127891; Aprender</button>
+        <button class="header__switch" id="lang-btn" aria-label="Idioma / Language">ES</button>
+        <button class="header__switch" id="units-btn" aria-label="Unidades / Units">SI</button>
         <button class="header__toggle" id="sidebar-toggle" aria-label="Toggle sidebar">&#9776;</button>
       </div>
     </header>

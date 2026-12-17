@@ -6,7 +6,7 @@ import {
   receptance2, sigmaWhiteAnalytic, sigmaNumeric, synthesizeStationary, oneSidedHz,
 } from '../../engine/random-vibration.js';
 import { createSlider, createSelect, createActions, getValue } from '../../ui/controls.js';
-import { plotGeneric, plotTimeSeries, purge } from '../../ui/plotter.js';
+import { plotGeneric, plotTimeSeries, purge, plotRaw } from '../../ui/plotter.js';
 import { createAnimator } from '../../ui/animator.js';
 
 const COLORS = ['#00d4ff', '#ff6b35', '#00e676', '#b388ff', '#ffd740', '#ff5252'];
@@ -213,7 +213,7 @@ export default function mount(container) {
       legend: { bgcolor: 'rgba(18,18,42,0.8)', bordercolor: '#1e1e3a', font: { size: 11 } },
     };
 
-    Plotly.newPlot('plot-hist', histData, histLayout, { responsive: true, displayModeBar: false });
+    plotRaw('plot-hist', histData, histLayout);
 
     // Animation
     animator.setSolution(tArr, xArr);

@@ -1,7 +1,11 @@
 // ===== Vibropedia - Main Application Router =====
 
-import { resizePlots } from './ui/plotter.js';
-import { initTour, startTour } from './ui/tour.js';
+import { resizePlots, setPlotScope } from './ui/plotter.js';
+import { initTour, startTour, openLesson, applyExperiment } from './ui/tour.js';
+import { mountLabBar, controlValues } from './ui/lab-shell.js';
+import { getLang, getUnits, setSettings, isEnglish } from './ui/settings.js';
+import { watch, t } from './i18n/i18n.js';
+import { stepsDone, summary } from './ui/progress.js';
 
 // Each simulator is loaded on demand. The paths are written out literally
 // (instead of a template string) so that the bundler used for the single-file
@@ -25,6 +29,19 @@ const LOADERS = {
   'nivel5/rotor-desbalanceado': () => import('./simulators/nivel5/rotor-desbalanceado.js'),
   'nivel5/vibracion-aleatoria': () => import('./simulators/nivel5/vibracion-aleatoria.js'),
   'nivel5/vibracion-no-lineal': () => import('./simulators/nivel5/vibracion-no-lineal.js'),
+  'nivel6/muestreo-fft': () => import('./simulators/nivel6/muestreo-fft.js'),
+  'nivel6/unidades-medicion': () => import('./simulators/nivel6/unidades-medicion.js'),
+  'nivel7/fallas-rotor': () => import('./simulators/nivel7/fallas-rotor.js'),
+  'nivel7/rodamientos': () => import('./simulators/nivel7/rodamientos.js'),
+  'nivel7/engranes': () => import('./simulators/nivel7/engranes.js'),
+  'nivel7/severidad-iso': () => import('./simulators/nivel7/severidad-iso.js'),
+  'nivel8/campbell-giroscopico': () => import('./simulators/nivel8/campbell-giroscopico.js'),
+  'nivel8/oil-whirl': () => import('./simulators/nivel8/oil-whirl.js'),
+  'nivel8/balanceo': () => import('./simulators/nivel8/balanceo.js'),
+  'nivel8/torsional': () => import('./simulators/nivel8/torsional.js'),
+  'nivel9/prueba-impacto': () => import('./simulators/nivel9/prueba-impacto.js'),
+  'nivel9/amortiguamiento': () => import('./simulators/nivel9/amortiguamiento.js'),
+  'nivel9/aislamiento': () => import('./simulators/nivel9/aislamiento.js'),
 };
 
 const LEVELS = [
@@ -81,7 +98,50 @@ const LEVELS = [
       { id: 'rotor-desbalanceado', label: 'Rotor Desbalanceado' },
     ]
   },
+  {
+    id: 'nivel6',
+    icon: '&#128225;',
+    label: 'Nivel 6 — Señales y medición',
+    sims: [
+      { id: 'muestreo-fft', label: 'Muestreo, aliasing y FFT' },
+      { id: 'unidades-medicion', label: 'Desplazamiento, velocidad y aceleración' },
+    ]
+  },
+  {
+    id: 'nivel7',
+    icon: '&#128269;',
+    label: 'Nivel 7 — Diagnóstico de fallas',
+    sims: [
+      { id: 'fallas-rotor', label: 'Firmas de fallas en el rotor' },
+      { id: 'rodamientos', label: 'Rodamientos y envolvente' },
+      { id: 'engranes', label: 'Engranes y bandas laterales' },
+      { id: 'severidad-iso', label: 'Severidad ISO 20816' },
+    ]
+  },
+  {
+    id: 'nivel8',
+    icon: '&#9881;&#8635;',
+    label: 'Nivel 8 — Rotodinámica',
+    sims: [
+      { id: 'campbell-giroscopico', label: 'Efecto giroscópico y Campbell' },
+      { id: 'oil-whirl', label: 'Oil whirl y oil whip' },
+      { id: 'balanceo', label: 'Balanceo en uno y dos planos' },
+      { id: 'torsional', label: 'Vibración torsional' },
+    ]
+  },
+  {
+    id: 'nivel9',
+    icon: '&#128296;',
+    label: 'Nivel 9 — Pruebas y control',
+    sims: [
+      { id: 'prueba-impacto', label: 'Prueba de impacto: FRF y coherencia' },
+      { id: 'amortiguamiento', label: 'Medir el amortiguamiento' },
+      { id: 'aislamiento', label: 'Aislamiento de vibraciones' },
+    ]
+  },
 ];
+
+export const ALL_ROUTES = LEVELS.flatMap(l => l.sims.map(s => `${l.id}/${s.id}`));
 
 const LEVEL_CARDS = [
   { color: 'var(--accent-cyan)', desc: 'Sistemas de un grado de libertad: vibracion libre, amortiguada, forzada, impulso y transmisibilidad.' },
@@ -89,15 +149,19 @@ const LEVEL_CARDS = [
   { color: 'var(--accent-green)', desc: 'Analisis matricial de sistemas discretos con N grados de libertad y descomposicion modal.' },
   { color: 'var(--accent-purple)', desc: 'Vibraciones de cuerdas, barras y vigas: ecuaciones diferenciales parciales y modos continuos.' },
   { color: 'var(--accent-yellow)', desc: 'Vibraciones no lineales, aleatorias y de maquinas rotativas desbalanceadas.' },
+  { color: 'var(--accent-cyan)', desc: 'Cómo se mide la vibración: muestreo, aliasing, ventanas, FFT y las tres magnitudes del movimiento.' },
+  { color: 'var(--accent-orange)', desc: 'Firmas de desbalance, desalineación, holgura, roce, rodamientos y engranes, y severidad según ISO 20816.' },
+  { color: 'var(--accent-green)', desc: 'Rotores reales: efecto giroscópico, diagrama de Campbell, inestabilidad por película de aceite, balanceo y torsional.' },
+  { color: 'var(--accent-purple)', desc: 'Prueba de impacto, FRF y coherencia, medición del amortiguamiento y aislamiento de vibraciones.' },
 ];
 
 // ===== DOM Elements =====
 const app = document.getElementById('app');
-const sidebar = document.getElementById('sidebar');
 const sidebarNav = document.getElementById('sidebar-nav');
 const content = document.getElementById('content');
 const sidebarToggle = document.getElementById('sidebar-toggle');
 const homeLink = document.querySelector('.sidebar__home');
+const L = (es, en) => (isEnglish() ? en : es);
 
 // ===== Sidebar Toggle =====
 sidebarToggle.addEventListener('click', () => {
@@ -108,10 +172,34 @@ sidebarToggle.addEventListener('click', () => {
   }
 });
 
+// ===== Header: teacher, language and units =====
+function renderHeader() {
+  const sub = document.querySelector('.header__subtitle');
+  if (sub) sub.textContent = L('Simulador y profesor de vibraciones', 'Vibration simulator and teacher');
+  const tour = document.getElementById('tour-btn');
+  tour.innerHTML = `&#127891; ${L('Aprender', 'Learn')}`;
+  tour.title = L('Profesor interactivo: leer, simular y verificar cada laboratorio', 'Interactive teacher: read, simulate and check each laboratory');
+  const lang = document.getElementById('lang-btn');
+  lang.textContent = getLang() === 'es' ? 'ES' : 'EN';
+  lang.title = L('Cambiar a inglés', 'Switch to Spanish');
+  const units = document.getElementById('units-btn');
+  units.textContent = getUnits() === 'si' ? 'SI' : 'Imp';
+  units.title = L('Unidades: SI o imperiales', 'Units: SI or imperial');
+  homeLink.querySelector('span:last-child').textContent = L('Inicio', 'Home');
+  document.documentElement.lang = getLang();
+  document.title = L('Vibropedia - Simulador y profesor de vibraciones mecánicas', 'Vibropedia - Mechanical vibration simulator and teacher');
+}
+
 // ===== Build Sidebar =====
+const progressDots = route => {
+  const n = stepsDone(route);
+  return `<span class="nav-item__prog" data-prog="${route}" title="${n}/3">${[0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
+};
+
 function buildSidebar() {
-  sidebarNav.innerHTML = LEVELS.map((level, i) => `
-    <div class="nav-group" data-level="${level.id}">
+  const open = new Set([...sidebarNav.querySelectorAll('.nav-group.open')].map(g => g.dataset.level));
+  sidebarNav.innerHTML = LEVELS.map(level => `
+    <div class="nav-group ${open.has(level.id) ? 'open' : ''}" data-level="${level.id}">
       <button class="nav-group__header">
         <span class="nav-group__arrow">&#9654;</span>
         <span class="nav-group__icon">${level.icon}</span>
@@ -123,6 +211,7 @@ function buildSidebar() {
           <a class="nav-item" data-route="#/${level.id}/${sim.id}">
             <span class="nav-item__dot"></span>
             <span class="nav-item__label">${sim.label}</span>
+            ${progressDots(`${level.id}/${sim.id}`)}
           </a>
         `).join('')}
       </div>
@@ -145,12 +234,19 @@ function buildSidebar() {
       }
     });
   });
+  updateActiveState(window.location.hash || '#/home');
+}
 
-  homeLink.addEventListener('click', () => {
-    window.location.hash = '#/home';
-    if (window.innerWidth <= 768) {
-      app.classList.remove('sidebar-open');
-    }
+homeLink.addEventListener('click', () => {
+  window.location.hash = '#/home';
+  if (window.innerWidth <= 768) {
+    app.classList.remove('sidebar-open');
+  }
+});
+
+function refreshProgressDots() {
+  sidebarNav.querySelectorAll('[data-prog]').forEach(el => {
+    el.outerHTML = progressDots(el.dataset.prog);
   });
 }
 
@@ -170,29 +266,54 @@ function updateActiveState(hash) {
 }
 
 // ===== Home Page =====
+function nextRoute() {
+  return ALL_ROUTES.find(r => stepsDone(r) < 3) || ALL_ROUTES[0];
+}
+
 function renderHome() {
+  const all = summary(ALL_ROUTES);
+  const started = all.steps > 0;
+  const next = nextRoute();
   content.innerHTML = `
     <div class="home">
       <div class="home__hero">
         <h1 class="home__title">VIBROPEDIA</h1>
-        <p class="home__desc">Simuladores interactivos de vibraciones mecanicas. Explora desde sistemas de 1 GDL hasta vibraciones avanzadas.</p>
-        <button class="btn btn--primary home__tour" id="home-tour">&#9654; Iniciar tour guiado</button>
-        <p class="home__tour-note">Recorre los 18 laboratorios con explicaciones y experimentos listos para probar.</p>
+        <p class="home__desc">Simulador y profesor interactivo de vibraciones mecánicas: desde un grado de libertad hasta el diagnóstico de máquinas rotativas.</p>
+        <div class="home__actions">
+          <button class="btn btn--primary home__tour" id="home-tour">&#127891; ${started ? 'Continuar donde quedé' : 'Empezar a aprender'}</button>
+        </div>
+        <p class="home__tour-note">${ALL_ROUTES.length} laboratorios en ${LEVELS.length} niveles. Cada uno se aprende en tres pasos.</p>
+      </div>
+      <div class="home__cycle">
+        <div class="home__cycle-step"><span>1</span><b>Leer</b><p>El fenómeno, sus ecuaciones, los supuestos del modelo y dónde leer más.</p></div>
+        <div class="home__cycle-step"><span>2</span><b>Simular</b><p>Experimentos guiados: predice qué va a pasar, pruébalo y compara corridas.</p></div>
+        <div class="home__cycle-step"><span>3</span><b>Verificar</b><p>Preguntas cortas, algunas se responden midiendo en el simulador.</p></div>
+      </div>
+      <div class="home__progress">
+        <div class="home__progress-head"><span>Tu progreso</span><span>${all.complete} / ${all.total} laboratorios comprendidos</span></div>
+        <div class="home__bar"><span style="width:${(100 * all.steps / all.maxSteps).toFixed(1)}%"></span></div>
       </div>
       <div class="home__grid">
-        ${LEVELS.map((level, i) => `
-          <a class="home__card" data-route="#/${level.id}/${level.sims[0].id}">
+        ${LEVELS.map((level, i) => {
+          const routes = level.sims.map(sm => `${level.id}/${sm.id}`);
+          const sm = summary(routes);
+          return `
+          <a class="home__card" data-route="#/${level.id}/${level.sims[0].id}" style="--card-accent:${LEVEL_CARDS[i].color}">
             <div class="home__card-icon">${level.icon}</div>
             <div class="home__card-title">${level.label}</div>
             <div class="home__card-desc">${LEVEL_CARDS[i].desc}</div>
-            <div class="home__card-count">${level.sims.length} simuladores</div>
-          </a>
-        `).join('')}
+            <div class="home__card-count">${level.sims.length} simuladores · ${sm.complete} comprendidos</div>
+            <div class="home__bar home__bar--small"><span style="width:${(100 * sm.steps / sm.maxSteps).toFixed(1)}%"></span></div>
+          </a>`;
+        }).join('')}
       </div>
     </div>
   `;
 
-  document.getElementById('home-tour').addEventListener('click', () => startTour(0));
+  document.getElementById('home-tour').addEventListener('click', () => {
+    if (started) openLesson(next);
+    else startTour(0);
+  });
 
   content.querySelectorAll('.home__card').forEach(card => {
     card.addEventListener('click', () => {
@@ -202,7 +323,7 @@ function renderHome() {
 }
 
 // ===== Router =====
-// Tells the guided tour which page has just been mounted
+// Tells the teacher panel which page has just been mounted
 const announce = route => window.dispatchEvent(new CustomEvent('vibropedia:route', { detail: { route } }));
 
 let currentCleanup = null;
@@ -224,6 +345,7 @@ async function route() {
   updateActiveState(hash);
 
   if (hash === '#/home' || hash === '' || hash === '#/') {
+    setPlotScope('home');
     renderHome();
     announce('home');
     return;
@@ -235,12 +357,14 @@ async function route() {
   const simId = parts[1];
 
   if (!levelId || !simId) {
+    setPlotScope('home');
     renderHome();
     announce('home');
     return;
   }
 
-  const loader = LOADERS[`${levelId}/${simId}`];
+  const key = `${levelId}/${simId}`;
+  const loader = LOADERS[key];
   if (!loader) {
     content.innerHTML = `<div class="panel"><h2>Simulador no encontrado</h2><p>${escapeHtml(hash)}</p></div>`;
     return;
@@ -250,8 +374,11 @@ async function route() {
     const module = await loader();
     if (token !== routeToken) return; // the user already navigated elsewhere
     content.innerHTML = '';
-    currentCleanup = module.default(content) || null;
-    announce(`${levelId}/${simId}`);
+    setPlotScope(key);
+    const simCleanup = module.default(content) || null;
+    const barCleanup = mountLabBar(content, key, tab => openLesson(key, tab));
+    currentCleanup = () => { barCleanup(); if (simCleanup) simCleanup(); };
+    announce(key);
   } catch (err) {
     console.error('Error loading simulator:', err);
     content.innerHTML = `<div class="panel"><h2>Error cargando simulador</h2><p>${escapeHtml(err.message)}</p></div>`;
@@ -264,8 +391,36 @@ content.addEventListener('click', e => {
   if (e.target.closest('.chart-tab')) requestAnimationFrame(() => resizePlots(content));
 });
 
+// Language or units changed: draw everything again, keeping the values the
+// student had chosen on the laboratory.
+window.addEventListener('vibropedia:settings', async () => {
+  const keep = content.querySelector('.simulator') ? controlValues(content) : null;
+  const activeTab = content.querySelector('.chart-tab.active')?.dataset.chart;
+  renderHeader();
+  buildSidebar();
+  const here = (window.location.hash || '#/home').replace('#/', '');
+  const mounted = new Promise(res => {
+    const on = e => { if (e.detail?.route === here || e.detail?.route === 'home') { window.removeEventListener('vibropedia:route', on); res(); } };
+    window.addEventListener('vibropedia:route', on);
+  });
+  route();
+  await mounted;
+  if (keep) await applyExperiment(content, { set: keep, tab: activeTab }, { keepOthers: true, quiet: true });
+});
+
+window.addEventListener('vibropedia:progress', () => {
+  refreshProgressDots();
+  if ((window.location.hash || '#/home') === '#/home') renderHome();
+});
+
+document.getElementById('lang-btn').addEventListener('click', () => setSettings({ lang: getLang() === 'es' ? 'en' : 'es' }));
+document.getElementById('units-btn').addEventListener('click', () => setSettings({ units: getUnits() === 'si' ? 'imp' : 'si' }));
+
 // ===== Init =====
+renderHeader();
 buildSidebar();
+watch(content);
+watch(sidebarNav);
 document.getElementById('tour-btn').addEventListener('click', () => startTour());
 initTour();
 window.addEventListener('hashchange', route);

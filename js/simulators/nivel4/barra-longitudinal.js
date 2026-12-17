@@ -6,7 +6,7 @@
 // con Mn = ∫φn² dx = L/2 para los modos seno/coseno.
 
 import { createSlider, createSelect, createActions, getValue } from '../../ui/controls.js';
-import { plotGeneric, purge } from '../../ui/plotter.js';
+import { plotGeneric, purge, plotRaw } from '../../ui/plotter.js';
 import { createAnimatorContinuous } from '../../ui/animator-continuous.js';
 
 const COLORS = ['#00d4ff', '#ff6b35', '#00e676', '#b388ff', '#ffd740', '#ff5252'];
@@ -294,7 +294,7 @@ export default function mount(container) {
       xaxis: { title: 'Modo' },
       yaxis: { title: '\u03c9 (rad/s)' },
     };
-    Plotly.newPlot('plot-spectrum', specData, specLayout, { responsive: true, displayModeBar: false });
+    plotRaw('plot-spectrum', specData, specLayout);
 
     // Animation
     const { bcLeft, bcRight } = getBCConfig(bcType);

@@ -5,34 +5,41 @@
 // tab, `click` presses a button of the simulator. tests/tour.test.mjs checks
 // that every id exists and every value is inside the control's range.
 
+import { TOUR_LABS_6_9 } from './tour-labs-6-9.js';
+
 export const TOUR_INTRO = {
   route: 'home',
-  title: 'Bienvenido al tour guiado',
+  title: 'Bienvenido al profesor interactivo',
   body: `
-    <p>Vibropedia tiene 18 laboratorios en 5 niveles: de un grado de libertad hasta rotores, caos y vibración aleatoria.
-    Este tour los recorre en orden y en cada uno explica qué modela, qué mirar y propone experimentos.</p>
-    <p>Todas las páginas tienen la misma estructura:</p>
+    <p>Vibropedia tiene 31 laboratorios en 9 niveles: de un grado de libertad hasta rotores, caos y vibración aleatoria,
+    y luego medición, diagnóstico de fallas, rotodinámica de máquinas reales y pruebas modales.</p>
+    <p>Cada laboratorio se aprende en tres pasos:</p>
     <ul>
-      <li><b>Animación:</b> el sistema moviéndose, con Play y Pausa.</li>
-      <li><b>Parámetros:</b> cada control recalcula al instante, sin pulsar Simular.</li>
-      <li><b>Valores calculados:</b> las fichas con frecuencias, amortiguamiento y amplitudes.</li>
-      <li><b>Gráficas:</b> varias pestañas con vistas distintas del mismo resultado.</li>
+      <li><b>1 · Leer:</b> el fenómeno, sus ecuaciones, los supuestos del modelo y dónde leer más.</li>
+      <li><b>2 · Simular:</b> qué observar y experimentos guiados. El botón <b>Probar</b> pone los valores por ti;
+      antes de pulsarlo piensa qué va a pasar, la explicación aparece después.</li>
+      <li><b>3 · Verificar:</b> preguntas cortas, algunas se responden leyendo el simulador. Con 70 % de aciertos
+      el laboratorio queda marcado como comprendido.</li>
     </ul>
-    <p>El botón <b>Probar</b> de cada experimento pone los valores por ti, partiendo de los valores iniciales del laboratorio.
-    Puedes minimizar el tour, moverte libremente y retomarlo donde lo dejaste.</p>`,
+    <p>Las páginas de los laboratorios tienen la misma estructura: animación o esquema, parámetros que recalculan al instante,
+    fichas con los valores calculados y gráficas en pestañas. Con <b>Guardar referencia</b> puedes superponer una corrida anterior a la siguiente,
+    y cada gráfica se exporta a PNG o CSV.</p>
+    <p>Puedes minimizar el profesor, moverte libremente por el menú y retomarlo donde lo dejaste. Tu avance queda guardado en este navegador.</p>`,
 };
 
 export const TOUR_OUTRO = {
   route: 'home',
   title: 'Fin del recorrido',
   body: `
-    <p>Recorriste los 18 laboratorios. Algunas ideas para seguir:</p>
+    <p>Recorriste los 31 laboratorios. Algunas ideas para seguir:</p>
     <ul>
-      <li>Repite un experimento cambiando un solo parámetro a la vez y anota qué ficha cambia.</li>
-      <li>Compara el nivel 3 con el 4: una cadena de muchas masas se parece cada vez más a una barra continua.</li>
-      <li>En el rotor, recorre las RPM con el diagrama polar abierto, como en un arranque real.</li>
+      <li>Vuelve a los laboratorios sin la marca de comprendido: la página de inicio muestra tu avance por nivel.</li>
+      <li>Repite un experimento cambiando un solo parámetro a la vez, guarda la corrida y compara.</li>
+      <li>Une niveles: el rotor de Jeffcott del nivel 5 explica la fase del balanceo del nivel 8, y la FFT del nivel 6 explica
+      por qué la prueba de impacto del nivel 9 necesita ventana exponencial.</li>
+      <li>En el diagnóstico de fallas, intenta reconocer la falla por el espectro y la órbita antes de leer la ficha de pistas.</li>
     </ul>
-    <p>Puedes volver a abrir el tour desde el botón <b>Tour</b> de la barra superior.</p>`,
+    <p>Puedes volver a abrir el profesor desde el botón <b>Aprender</b> de la barra superior.</p>`,
 };
 
 export const TOUR_LABS = [
@@ -386,4 +393,5 @@ export const TOUR_LABS = [
         expect: 'La crítica se divide en dos (302 y 427 RPM). Entre ellas la órbita gira al revés del rotor: precesión inversa.' },
     ],
   },
+  ...TOUR_LABS_6_9,
 ];

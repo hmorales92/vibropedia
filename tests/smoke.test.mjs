@@ -1,4 +1,4 @@
-// Monta los 18 simuladores en un DOM simulado y revisa que no fallen y que
+// Monta los 31 simuladores en un DOM simulado y revisa que no fallen y que
 // ninguna gráfica tenga valores NaN o infinitos. Requiere `npm install` (jsdom).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +14,7 @@ const levelIds = [...appSrc.matchAll(/\{ id: '([a-z0-9-]+)', label:/g)].map(m =>
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 test('cada simulador del menú tiene su cargador', () => {
-  assert.equal(sims.length, 18);
+  assert.equal(sims.length, 31);
   const simIds = sims.map(s => s.split('/')[1]);
   for (const id of levelIds) assert.ok(simIds.includes(id), `falta cargador para ${id}`);
 });

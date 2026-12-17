@@ -4,7 +4,7 @@
 import { solve, extractComponent } from '../../engine/ode-solver.js';
 import { buildChainMatricesN, solveEigenNxN } from '../../engine/eigenNdof.js';
 import { createSlider, createSelect, createActions, getValue } from '../../ui/controls.js';
-import { plotTimeSeries, plotGeneric, purge } from '../../ui/plotter.js';
+import { plotTimeSeries, plotGeneric, purge, plotRaw } from '../../ui/plotter.js';
 import { createAnimatorNDOF } from '../../ui/animator-ndof.js';
 
 const COLORS = ['#00d4ff', '#ff6b35', '#00e676', '#b388ff', '#ffd740', '#ff5252',
@@ -217,7 +217,7 @@ export default function mount(container) {
       yaxis: { gridcolor: '#1e1e3a', zerolinecolor: '#2a2a4a', title: '\u03c9 (rad/s)' },
     };
 
-    Plotly.newPlot(divId, data, layout, { responsive: true, displayModeBar: false });
+    plotRaw(divId, data, layout);
   }
 
   function plotMatrices(divId, M, K, N) {
@@ -258,7 +258,7 @@ export default function mount(container) {
       yaxis: { title: 'Fila', dtick: 1 },
     };
 
-    Plotly.newPlot(divId, data, layout, { responsive: true, displayModeBar: false });
+    plotRaw(divId, data, layout);
   }
 
   function reset() {

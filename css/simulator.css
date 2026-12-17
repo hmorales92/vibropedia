@@ -324,3 +324,12 @@
     height: 150px;
   }
 }
+
+/* Explanatory note under the info chips */
+.sim-note {
+  flex-basis: 100%;
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}

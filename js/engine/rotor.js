@@ -11,6 +11,9 @@
 
 const cabs = z => Math.hypot(z.re, z.im);
 const cdiv = (a, b) => {
+  // Undamped and exactly at the critical speed the response is unbounded;
+  // a vanishing imaginary part keeps the result finite (and huge) for plotting.
+  if (b.re === 0 && b.im === 0) b = { re: 0, im: 1e-12 };
   const d = b.re * b.re + b.im * b.im;
   return { re: (a.re * b.re + a.im * b.im) / d, im: (a.im * b.re - a.re * b.im) / d };
 };

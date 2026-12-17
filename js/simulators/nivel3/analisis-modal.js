@@ -3,6 +3,7 @@
 
 import { solve, extractComponent } from '../../engine/ode-solver.js';
 import { participationPercent } from '../../engine/modal.js';
+import { chooseTimeStep } from '../../engine/timestep.js';
 import { buildChainMatricesN, solveEigenNxN, matVecMul } from '../../engine/eigenNdof.js';
 import { createSlider, createSelect, createActions, getValue } from '../../ui/controls.js';
 import { plotTimeSeries, plotGeneric, purge } from '../../ui/plotter.js';
@@ -191,8 +192,9 @@ export default function mount(container) {
     // Time integration
     const minOmega = omega.find(w => w > 0.01) || 1;
     const maxPeriod = (2 * Math.PI) / minOmega;
-    const tEnd = Math.max(5 * maxPeriod, 8);
-    const dt = 0.005;
+    const step = chooseTimeStep({ omegaMax: Math.max(...omega, wExc), tEnd: Math.max(5 * maxPeriod, 8), maxSteps: 40000 });
+    const tEnd = step.tEnd;
+    const dt = step.dt;
 
     // ===== Full solution (all N modes) via direct ODE =====
     const f_full = (t, y) => {
@@ -249,7 +251,7 @@ export default function mount(container) {
     const pctArr = participationPercent(phi, masses);
     for (let r = 0; r < N; r++) {
       const pct = pctArr[r].toFixed(1);
-      infoHTML += `<div class="info-chip"><span class="info-chip__label">Modo ${r+1}</span><span class="info-chip__value">\u03b3=${participations[r].toFixed(3)} (${pct}%)</span></div>`;
+      infoHTML += `<div class="info-chip"><span class="info-chip__label">Modo ${r+1}</span><span class="info-chip__value">\u0393=${participations[r].toFixed(3)}, masa efectiva ${pct} %</span></div>`;
     }
 
     // Truncation error (RMS)
@@ -265,6 +267,7 @@ export default function mount(container) {
     infoHTML += `<div class="info-chip"><span class="info-chip__label">Error RMS</span><span class="info-chip__value">${rmsError.toFixed(2)}%</span></div>`;
     infoHTML += `<div class="info-chip"><span class="info-chip__label">Modos usados</span><span class="info-chip__value">${nModes} de ${N}</span></div>`;
 
+    infoHTML += `<p class="sim-note">Masa modal efectiva = \u0393\u00B2\u00B7M\u1D63: parte de la masa total que se mueve con cada modo cuando se excita la base. No depende de c\u00F3mo se escalen los modos y la suma de todos los modos es 100 %.</p>`;
     document.getElementById('sim-info').innerHTML = infoHTML;
 
     // ===== Plot physical response: exact vs truncated =====

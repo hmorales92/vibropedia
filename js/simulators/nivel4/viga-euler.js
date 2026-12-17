@@ -165,7 +165,7 @@ export default function mount(container) {
   grid.appendChild(createSlider({ id: 'p-EI', label: 'Rigidez flexural (EI)', min: 1, max: 1000, value: 100, step: 1, unit: 'N\u00B7m\u00B2', onChange: liveUpdate }));
   grid.appendChild(createSlider({ id: 'p-rhoA', label: 'Masa por longitud (\u03C1A)', min: 0.1, max: 20, value: 2, step: 0.1, unit: 'kg/m', onChange: liveUpdate }));
   grid.appendChild(createSlider({ id: 'p-Nmodes', label: 'Modos (N)', min: 1, max: 8, value: 4, step: 1, unit: '', onChange: liveUpdate }));
-  grid.appendChild(createSlider({ id: 'p-A', label: 'Amplitud inicial', min: 0.01, max: 0.5, value: 0.1, step: 0.01, unit: 'm', onChange: liveUpdate }));
+  grid.appendChild(createSlider({ id: 'p-A', label: 'Flecha inicial m\u00E1xima', min: 0.01, max: 0.5, value: 0.1, step: 0.01, unit: 'm', onChange: liveUpdate }));
   grid.appendChild(createSlider({ id: 'p-xp', label: 'Posicion carga (x\u2080/L)', min: 0.1, max: 0.9, value: 0.5, step: 0.05, unit: '', onChange: liveUpdate }));
 
   document.getElementById('actions').appendChild(createActions(simulate, reset));
@@ -221,18 +221,26 @@ export default function mount(container) {
       phiGrid.push(vals.map(v => v / maxAbs));
     }
 
-    // Modal participation via point load at xp:
-    // An proportional to φn(xp) / ωn² (static deflection analogy)
+    // Point load P at xp, released at t = 0: the static deflection expands as
+    //   An = P·φn(xp) / (Mn·ωn²·ρA),  Mn = ∫φn² dx
+    // Mn differs between modes for clamped and cantilever beams, so it is
+    // computed on the grid. The result is then scaled so the initial
+    // deflection peak equals A (the old code scaled the largest coefficient).
+    const dxg = L / Nx;
+    const ixp = Math.round((xp / L) * Nx);
     const An = [];
     for (let n = 0; n < Nmodes; n++) {
-      const phiAtXp = phiGrid[n][Math.round((xp / L) * Nx)];
-      An.push(A * phiAtXp / (modes[n].omega * modes[n].omega));
+      let Mn = 0;
+      for (let i = 0; i <= Nx; i++) Mn += (i === 0 || i === Nx ? 0.5 : 1) * phiGrid[n][i] ** 2 * dxg;
+      An.push(phiGrid[n][ixp] / (Mn * modes[n].omega * modes[n].omega));
     }
-
-    // Normalize so max displacement ~ A
-    const maxCoeff = Math.max(...An.map(Math.abs), 1e-15);
-    const normFactor = A / maxCoeff;
-    for (let n = 0; n < Nmodes; n++) An[n] *= normFactor;
+    let w0Peak = 1e-300;
+    for (let i = 0; i <= Nx; i++) {
+      let w0 = 0;
+      for (let n = 0; n < Nmodes; n++) w0 += An[n] * phiGrid[n][i];
+      w0Peak = Math.max(w0Peak, Math.abs(w0));
+    }
+    for (let n = 0; n < Nmodes; n++) An[n] *= A / w0Peak;
 
     // Time
     const T1 = (2 * Math.PI) / modes[0].omega;
@@ -265,6 +273,7 @@ export default function mount(container) {
     if (Nmodes > 1) {
       info += `<div class="info-chip"><span class="info-chip__label">\u03c9\u2082/\u03c9\u2081 =</span><span class="info-chip__value">${(modes[1].omega/modes[0].omega).toFixed(2)}</span></div>`;
     }
+    info += `<p class="sim-note">Carga puntual en x\u2080 que se suelta en t = 0. ${T1 < 2 ? `La animaci\u00F3n va ${(2 / T1).toFixed(1)} veces m\u00E1s lenta que la realidad (un periodo del modo 1 cada 2 s).` : 'La animaci\u00F3n va a velocidad real.'}</p>`;
     document.getElementById('sim-info').innerHTML = info;
 
     // ===== Plot mode shapes =====
@@ -333,6 +342,7 @@ export default function mount(container) {
     document.getElementById('btn-pause').onclick = () => animator.pause();
 
     animator.setSolution(xArr, tArr, uMatrix);
+    animator.setSpeed(Math.min(1, T1 / 2));
     animator.play();
   }
 

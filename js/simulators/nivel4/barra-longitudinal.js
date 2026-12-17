@@ -1,6 +1,9 @@
 // ===== Simulador: Vibracion Longitudinal de Barras =====
 // EA · d²u/dx² = ρA · d²u/dt²  →  d²u/dt² = c² d²u/dx², c = √(E/ρ)
 // Modal solution: u(x,t) = Σ φn(x) [An cos(ωn t) + Bn sin(ωn t)]
+// Golpe (impulso I) en x₀:      Bn = I·φn(x₀) / (ρA·Mn·ωn),  An = 0
+// Fuerza P en x₀ que se suelta: An = P·φn(x₀) / (Mn·ωn²·ρA),  Bn = 0
+// con Mn = ∫φn² dx = L/2 para los modos seno/coseno.
 
 import { createSlider, createSelect, createActions, getValue } from '../../ui/controls.js';
 import { plotGeneric, purge } from '../../ui/plotter.js';
@@ -114,11 +117,20 @@ export default function mount(container) {
   }));
 
   grid.appendChild(createSlider({ id: 'p-L', label: 'Longitud (L)', min: 0.5, max: 5, value: 1, step: 0.1, unit: 'm', onChange: liveUpdate }));
-  grid.appendChild(createSlider({ id: 'p-E', label: 'Modulo de Young (E)', min: 1e9, max: 210e9, value: 70e9, step: 1e9, unit: 'Pa', onChange: liveUpdate }));
+  grid.appendChild(createSlider({ id: 'p-E', label: 'Modulo de Young (E)', min: 1, max: 210, value: 70, step: 1, unit: 'GPa', onChange: liveUpdate }));
   grid.appendChild(createSlider({ id: 'p-rho', label: 'Densidad (\u03C1)', min: 500, max: 10000, value: 2700, step: 100, unit: 'kg/m\u00B3', onChange: liveUpdate }));
   grid.appendChild(createSlider({ id: 'p-Nmodes', label: 'Modos (N)', min: 1, max: 8, value: 4, step: 1, unit: '', onChange: liveUpdate }));
-  grid.appendChild(createSlider({ id: 'p-A', label: 'Amplitud inicial', min: 0.001, max: 0.1, value: 0.01, step: 0.001, unit: 'm', onChange: liveUpdate }));
-  grid.appendChild(createSlider({ id: 'p-xp', label: 'Posicion impulso (x\u2080/L)', min: 0.1, max: 0.9, value: 0.8, step: 0.05, unit: '', onChange: liveUpdate }));
+  grid.appendChild(createSelect({
+    id: 'p-ic', label: 'Condici\u00F3n inicial',
+    options: [
+      { value: 'impulse', text: 'Golpe de martillo en x\u2080 (velocidad inicial)' },
+      { value: 'release', text: 'Fuerza en x\u2080 que se suelta (desplazamiento inicial)' },
+    ],
+    value: 'impulse',
+    onChange: liveUpdate,
+  }));
+  grid.appendChild(createSlider({ id: 'p-A', label: 'Desplazamiento m\u00E1ximo', min: 0.001, max: 0.1, value: 0.01, step: 0.001, unit: 'm', onChange: liveUpdate }));
+  grid.appendChild(createSlider({ id: 'p-xp', label: 'Posici\u00F3n del golpe o fuerza (x\u2080/L)', min: 0.1, max: 0.9, value: 0.8, step: 0.05, unit: '', onChange: liveUpdate }));
 
   document.getElementById('actions').appendChild(createActions(simulate, reset));
 
@@ -149,7 +161,8 @@ export default function mount(container) {
   function simulate() {
     const bcType = document.getElementById('p-bc').value;
     const L = getValue('p-L');
-    const E = getValue('p-E');
+    const E = getValue('p-E') * 1e9;
+    let ic = document.getElementById('p-ic').value;
     const rho = getValue('p-rho');
     const Nmodes = Math.round(getValue('p-Nmodes'));
     const A = getValue('p-A');
@@ -176,43 +189,53 @@ export default function mount(container) {
       phiGrid.push(vals.map(v => v / maxAbs));
     }
 
-    // Modal coefficients: initial displacement proportional to φn(xp)
-    const An = [];
+    // Modal coefficients from the initial condition (shapes have unit peak, Mn = L/2).
+    // Free-free bars have no static equilibrium under a point force, so only the
+    // impulse makes sense there; the rigid-body drift is left out of the plot.
+    if (bcType === 'free-free') ic = 'impulse';
+    const ixp = Math.round((xp / L) * Nx);
+    const An = [], Bn = [];
     for (let n = 0; n < Nmodes; n++) {
-      const phiAtXp = phiGrid[n][Math.round((xp / L) * Nx)];
-      An.push(phiAtXp);
+      const w = modes[n].omega;
+      const shapeAtXp = phiGrid[n][ixp];
+      if (ic === 'impulse') { An.push(0); Bn.push(shapeAtXp / w); }
+      else { An.push(shapeAtXp / (w * w)); Bn.push(0); }
     }
-    // Normalize
-    const maxCoeff = Math.max(...An.map(Math.abs), 1e-15);
-    for (let n = 0; n < Nmodes; n++) An[n] = (An[n] / maxCoeff) * A;
 
-    // Time
+    // Time: three periods of mode 1
     const T1 = modes[0].omega > 0 ? (2 * Math.PI) / modes[0].omega : 1;
     const tEnd = 3 * T1;
-    const Nt = 500;
+    const Nt = Math.max(500, Math.min(2000, 25 * 3 * Math.ceil(modes[Nmodes - 1].omega / modes[0].omega)));
     const tArr = Array.from({ length: Nt }, (_, i) => (i / (Nt - 1)) * tEnd);
 
-    // Compute u(x,t)
+    // Compute u(x,t), then scale so the largest displacement equals A
     const uMatrix = [];
+    let uPeak = 1e-300;
     for (let xi = 0; xi <= Nx; xi++) {
       const row = new Array(Nt);
       for (let ti = 0; ti < Nt; ti++) {
         let u = 0;
         for (let n = 0; n < Nmodes; n++) {
-          u += An[n] * phiGrid[n][xi] * Math.cos(modes[n].omega * tArr[ti]);
+          const wt = modes[n].omega * tArr[ti];
+          u += phiGrid[n][xi] * (An[n] * Math.cos(wt) + Bn[n] * Math.sin(wt));
         }
         row[ti] = u;
+        if (Math.abs(u) > uPeak) uPeak = Math.abs(u);
       }
       uMatrix.push(row);
     }
+    const scaleU = A / uPeak;
+    for (const row of uMatrix) for (let ti = 0; ti < Nt; ti++) row[ti] *= scaleU;
 
     // Info chips
-    let info = `<div class="info-chip"><span class="info-chip__label">c =</span><span class="info-chip__value">${c.toFixed(0)} m/s</span></div>`;
+    const slow = T1 / 2; // animation: one period of mode 1 every 2 s
+    let info = `<div class="info-chip"><span class="info-chip__label">c = \u221A(E/\u03C1) =</span><span class="info-chip__value">${c.toFixed(0)} m/s</span></div>`;
     for (let n = 0; n < Nmodes; n++) {
       const fn = modes[n].omega / (2 * Math.PI);
       info += `<div class="info-chip"><span class="info-chip__label">\u03c9${sub(n+1)} =</span><span class="info-chip__value">${modes[n].omega.toFixed(1)} rad/s</span></div>`;
       info += `<div class="info-chip"><span class="info-chip__label">f${sub(n+1)} =</span><span class="info-chip__value">${fn.toFixed(1)} Hz</span></div>`;
     }
+    info += `<p class="sim-note">${ic === 'impulse' ? 'Golpe de martillo: velocidad inicial concentrada en x\u2080, cada modo arranca con B\u2099 \u221D \u03C6\u2099(x\u2080)/\u03c9\u2099.' : 'Fuerza que se suelta: desplazamiento est\u00E1tico inicial, cada modo arranca con A\u2099 \u221D \u03C6\u2099(x\u2080)/\u03c9\u2099\u00B2.'}${bcType === 'free-free' ? ' En la barra libre-libre el golpe tambi\u00E9n desplaza la barra entera; aqu\u00ED solo se muestra la vibraci\u00F3n.' : ''} La animaci\u00F3n va ${(1 / slow).toExponential(1)} veces m\u00E1s lenta que la realidad (un periodo del modo 1 cada 2 s).</p>`;
     document.getElementById('sim-info').innerHTML = info;
 
     // ===== Plot mode shapes =====
@@ -242,7 +265,7 @@ export default function mount(container) {
       const uSnap = xArr.map((_, xi) => uMatrix[xi][ti]);
       snapTraces.push({
         x: xArr, y: uSnap,
-        name: `t = ${tArr[ti].toFixed(5)} s`,
+        name: `t = ${(tArr[ti] * 1000).toFixed(3)} ms`,
         color: COLORS[s % COLORS.length],
       });
     }
@@ -281,6 +304,7 @@ export default function mount(container) {
     document.getElementById('btn-pause').onclick = () => animator.pause();
 
     animator.setSolution(xArr, tArr, uMatrix);
+    animator.setSpeed(slow);
     animator.play();
   }
 

@@ -27,6 +27,20 @@ internet ni instalar nada.
 Puedes copiarlo a una memoria USB o enviarlo por correo; funciona igual en
 cualquier computador. `iniciar.bat` también lo abre si está en la misma carpeta.
 
+## Tour guiado
+
+El botón **Iniciar tour guiado** de la página de inicio, o **Tour** en la barra
+superior, abre un panel que recorre los 18 laboratorios en orden. En cada uno
+explica qué modela, la ecuación, qué observar y propone de 2 a 4 experimentos.
+El botón **Probar** de cada experimento devuelve el laboratorio a sus valores
+iniciales, pone los valores del experimento, abre la gráfica indicada y resalta
+los controles que cambió. Lo que el texto dice que vas a ver (frecuencias,
+amplitudes, fases) está comprobado contra el propio simulador en las pruebas.
+
+El panel se puede minimizar o cerrar, sigue al usuario si abre otro
+laboratorio desde el menú y recuerda dónde quedó. El contenido está en
+`js/tour/tour-content.js`.
+
 ## Generar el archivo único
 
 Requiere [Node.js](https://nodejs.org) 18 o superior.
@@ -49,7 +63,7 @@ npm run test:single    # revisa que el archivo no dependa de nada externo
 
 ```bash
 npm start      # servidor en http://localhost:8080 (abre el navegador)
-npm test       # pruebas de física y de humo
+npm test       # pruebas de física, de humo y del tour
 ```
 
 La versión de desarrollo (`index.html`) carga los módulos ES por separado y
@@ -66,6 +80,9 @@ módulos ES en `file://`; para eso está el archivo único.
 - `tests/smoke.test.mjs`: monta cada simulador en un DOM simulado (jsdom),
   recorre todas las opciones y los extremos de los deslizadores, y revisa que
   ninguna gráfica tenga NaN o infinito.
+- `tests/tour.test.mjs`: aplica cada experimento del tour y revisa que los
+  controles existan, que los valores estén en rango y que el panel funcione
+  dentro de la app.
 - `tests/single-file.test.mjs`: revisa `dist/Vibropedia.html`.
 
 GitHub Actions (`.github/workflows/ci.yml`) corre las pruebas, construye el
@@ -78,7 +95,8 @@ index.html            versión de desarrollo
 css/                  estilos (tema oscuro)
 js/app.js             enrutador por hash y menú; LOADERS lista los simuladores
 js/engine/            cálculo puro (RK4, autovalores, Fourier, PSD, rotor, ...)
-js/ui/                controles, gráficas (Plotly) y animaciones (Canvas)
+js/ui/                controles, gráficas (Plotly), animaciones (Canvas) y tour
+js/tour/              textos y experimentos del tour guiado
 js/simulators/nivelN/ un archivo por simulador
 scripts/              construcción del archivo único
 tests/                pruebas (node:test)
@@ -86,7 +104,8 @@ tests/                pruebas (node:test)
 
 Para añadir un simulador: crea `js/simulators/nivelN/<id>.js` (exporta una
 función `mount(container)` que devuelve la limpieza), agrégalo a `LEVELS` y a
-`LOADERS` en `js/app.js`, y corre `npm test`.
+`LOADERS` en `js/app.js`, añade su parada en `js/tour/tour-content.js` y corre
+`npm test`.
 
 ## Convenciones de cálculo
 

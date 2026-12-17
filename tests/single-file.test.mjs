@@ -57,6 +57,15 @@ test('el código empaquetado abre los 18 simuladores sin errores', { skip: !exis
     assert.doesNotMatch(content, /no encontrado|Error cargando/i, `${r}: ${content.slice(0, 120)}`);
     assert.ok(plots.size > 0, `${r} no dibujó gráficas`);
   }
+  // The guided tour is part of the bundle: open it on the rotor and try an experiment
+  window.document.getElementById('tour-btn').click();
+  const panel = window.document.getElementById('tour');
+  assert.ok(panel, 'el botón Tour no abrió el panel');
+  assert.match(panel.textContent, /Laboratorio \d+ de 18/);
+  const rpm = window.document.getElementById('p-rpm');
+  panel.querySelector('.tour__try').click();
+  await wait(300);
+  assert.equal(rpm.value, '250', 'Probar no aplicó el experimento');
   window.close();
   assert.deepEqual(errors, []);
 });

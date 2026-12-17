@@ -11,7 +11,7 @@ Vibropedia is a single-page web application with 18 interactive mechanical vibra
 ```bash
 npm install                 # dev dependencies: esbuild, jsdom, plotly.js-cartesian-dist-min
 npm start                   # node server.js → http://localhost:8080 (dev version, Plotly via CDN)
-npm test                    # tests/physics.test.mjs + tests/smoke.test.mjs (node:test)
+npm test                    # tests/physics, smoke and tour (node:test)
 node --test --test-name-pattern="rotor" tests/physics.test.mjs   # a subset
 npm run build               # dist/Vibropedia.html: single file, works offline via file://
 npm run test:single         # checks dist/Vibropedia.html (run after build)
@@ -32,7 +32,13 @@ const module = await LOADERS[`${levelId}/${simId}`]();
 currentCleanup = module.default(content) || null;
 ```
 
-The `LEVELS` array in `app.js` defines the navigation. Adding a simulator means adding an entry to `LEVELS` and to `LOADERS` and creating the file; `tests/smoke.test.mjs` checks every menu entry has a loader and mounts it.
+The `LEVELS` array in `app.js` defines the navigation. Adding a simulator means adding an entry to `LEVELS` and to `LOADERS`, creating the file, and adding its stop to `js/tour/tour-content.js`; `tests/smoke.test.mjs` checks every menu entry has a loader and mounts it, and `tests/tour.test.mjs` checks the tour follows the menu.
+
+After mounting a page the router dispatches `window` event `vibropedia:route` (`detail.route` is `'home'` or `'nivelN/sim-id'`).
+
+### Guided tour (`js/ui/tour.js`, `js/tour/tour-content.js`)
+
+Side panel (bottom sheet below 1100 px) opened from `#tour-btn` or `#home-tour`. Steps: intro, one per lab in menu order, outro. Each lab has `what`, `equation`, `watch[]` and `experiments[]` with `{label, set: {controlId: value}, tab?, click?, expect}`. `applyExperiment(root, exp)` resets every control to its default (`input.defaultValue`, `option.defaultSelected`), sets selects (two passes, because some rebuild other selects), then sliders, then clicks `click` and the chart tab. Values must lie on the slider's step. The `expect` texts quote numbers from the simulator; `tests/tour.test.mjs` applies every experiment. State is kept in localStorage `vibropedia.tour`.
 
 ### Simulator Module Contract
 

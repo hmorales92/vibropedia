@@ -6,7 +6,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test tests/physics.test.mjs tests/smoke.test.mjs",
+    "test": "node --test tests/physics.test.mjs tests/smoke.test.mjs tests/tour.test.mjs",
     "build": "node scripts/build-single.mjs",
     "test:single": "node --test tests/single-file.test.mjs"
   },

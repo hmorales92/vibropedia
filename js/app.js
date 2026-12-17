@@ -1,6 +1,7 @@
 // ===== Vibropedia - Main Application Router =====
 
 import { resizePlots } from './ui/plotter.js';
+import { initTour, startTour } from './ui/tour.js';
 
 // Each simulator is loaded on demand. The paths are written out literally
 // (instead of a template string) so that the bundler used for the single-file
@@ -175,6 +176,8 @@ function renderHome() {
       <div class="home__hero">
         <h1 class="home__title">VIBROPEDIA</h1>
         <p class="home__desc">Simuladores interactivos de vibraciones mecanicas. Explora desde sistemas de 1 GDL hasta vibraciones avanzadas.</p>
+        <button class="btn btn--primary home__tour" id="home-tour">&#9654; Iniciar tour guiado</button>
+        <p class="home__tour-note">Recorre los 18 laboratorios con explicaciones y experimentos listos para probar.</p>
       </div>
       <div class="home__grid">
         ${LEVELS.map((level, i) => `
@@ -189,6 +192,8 @@ function renderHome() {
     </div>
   `;
 
+  document.getElementById('home-tour').addEventListener('click', () => startTour(0));
+
   content.querySelectorAll('.home__card').forEach(card => {
     card.addEventListener('click', () => {
       window.location.hash = card.dataset.route;
@@ -197,6 +202,9 @@ function renderHome() {
 }
 
 // ===== Router =====
+// Tells the guided tour which page has just been mounted
+const announce = route => window.dispatchEvent(new CustomEvent('vibropedia:route', { detail: { route } }));
+
 let currentCleanup = null;
 let routeToken = 0;
 
@@ -217,6 +225,7 @@ async function route() {
 
   if (hash === '#/home' || hash === '' || hash === '#/') {
     renderHome();
+    announce('home');
     return;
   }
 
@@ -227,6 +236,7 @@ async function route() {
 
   if (!levelId || !simId) {
     renderHome();
+    announce('home');
     return;
   }
 
@@ -241,6 +251,7 @@ async function route() {
     if (token !== routeToken) return; // the user already navigated elsewhere
     content.innerHTML = '';
     currentCleanup = module.default(content) || null;
+    announce(`${levelId}/${simId}`);
   } catch (err) {
     console.error('Error loading simulator:', err);
     content.innerHTML = `<div class="panel"><h2>Error cargando simulador</h2><p>${escapeHtml(err.message)}</p></div>`;
@@ -255,5 +266,7 @@ content.addEventListener('click', e => {
 
 // ===== Init =====
 buildSidebar();
+document.getElementById('tour-btn').addEventListener('click', () => startTour());
+initTour();
 window.addEventListener('hashchange', route);
 route();

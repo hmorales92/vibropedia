@@ -132,3 +132,31 @@ test('absorsor: el diseño de Den Hartog deja picos iguales de |X1|/Xst ≈ √(
   }
   close(peak, Math.sqrt(1 + 2 / mu), 0.03, 'pico máximo de Den Hartog');
 });
+
+// ---------- 8. Coulomb: pegado-deslizamiento sin vibración espuria ----------
+import { solveCoulomb, nonlinearRhs, divergenceIndex } from '../js/engine/nonlinear.js';
+test('Coulomb: la amplitud baja 2μN/k cada medio ciclo y la masa queda pegada', () => {
+  const m = 1, k = 100, muN = 5, dt = 0.001;
+  const sol = solveCoulomb({ m, c: 0, k, muN, F0: 0, w: 1 }, [1.02, 0], 10, dt);
+  const x = sol.y.map(s => s[0]);
+  const v = sol.y.map(s => s[1]);
+  // Extremos (v cambia de signo o se anula)
+  const peaks = [x[0]];
+  for (let i = 1; i < x.length - 1; i++) {
+    if (v[i] === 0 && v[i - 1] !== 0) peaks.push(x[i]);
+  }
+  for (let j = 1; j < 5; j++) {
+    close(Math.abs(peaks[j - 1]) - Math.abs(peaks[j]), 2 * muN / k, 0.02, `decremento ${j}`);
+  }
+  const last = x.length - 1;
+  assert.ok(Math.abs(x[last]) <= muN / k + 1e-9, `queda dentro de la banda muerta: ${x[last]}`);
+  assert.equal(v[last], 0, 'velocidad final exactamente cero (pegada)');
+  close(x[last], 0.02, 0.05, 'posición final');
+  assert.ok(sol.stuck[last]);
+});
+
+test('Duffing con α<0 grande: se detecta que la respuesta escapa', () => {
+  const f = nonlinearRhs('duffing', { m: 1, c: 0.1, k: 20, alpha: -100, F0: 5, w: 4 });
+  const sol = solve(f, [2, 0], [0, 10], 0.001);
+  assert.ok(divergenceIndex(extractComponent(sol.y, 0)) > 0);
+});

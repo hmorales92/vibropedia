@@ -25,10 +25,13 @@ export function fourierCoefficients(type, amplitude = 1) {
       };
 
     case 'sawtooth':
+      // Rising ramp A(2t/T - 1) on [0, T): bn = -2A/(nπ). The previous
+      // (-1)^(n+1) sign belongs to a ramp centred on t = 0, i.e. shifted by T/2
+      // from the exact waveform drawn next to it.
       return {
         a0: 0,
         an: () => 0,
-        bn: (n) => (2 * A * Math.pow(-1, n + 1)) / (n * Math.PI),
+        bn: (n) => (-2 * A) / (n * Math.PI),
       };
 
     default:

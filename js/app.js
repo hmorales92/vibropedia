@@ -1,5 +1,31 @@
 // ===== Vibropedia - Main Application Router =====
 
+import { resizePlots } from './ui/plotter.js';
+
+// Each simulator is loaded on demand. The paths are written out literally
+// (instead of a template string) so that the bundler used for the single-file
+// build (scripts/build-single.mjs) can find and include every simulator.
+const LOADERS = {
+  'nivel1/masa-resorte': () => import('./simulators/nivel1/masa-resorte.js'),
+  'nivel1/masa-resorte-amort': () => import('./simulators/nivel1/masa-resorte-amort.js'),
+  'nivel1/excitacion-armonica': () => import('./simulators/nivel1/excitacion-armonica.js'),
+  'nivel1/excitacion-periodica': () => import('./simulators/nivel1/excitacion-periodica.js'),
+  'nivel1/respuesta-impulso': () => import('./simulators/nivel1/respuesta-impulso.js'),
+  'nivel1/transmisibilidad': () => import('./simulators/nivel1/transmisibilidad.js'),
+  'nivel2/dos-gdl-libre': () => import('./simulators/nivel2/dos-gdl-libre.js'),
+  'nivel2/dos-gdl-forzada': () => import('./simulators/nivel2/dos-gdl-forzada.js'),
+  'nivel2/absorsor-vibraciones': () => import('./simulators/nivel2/absorsor-vibraciones.js'),
+  'nivel3/n-gdl-matricial': () => import('./simulators/nivel3/n-gdl-matricial.js'),
+  'nivel3/modos-vibracion': () => import('./simulators/nivel3/modos-vibracion.js'),
+  'nivel3/analisis-modal': () => import('./simulators/nivel3/analisis-modal.js'),
+  'nivel4/cuerda-vibrante': () => import('./simulators/nivel4/cuerda-vibrante.js'),
+  'nivel4/viga-euler': () => import('./simulators/nivel4/viga-euler.js'),
+  'nivel4/barra-longitudinal': () => import('./simulators/nivel4/barra-longitudinal.js'),
+  'nivel5/rotor-desbalanceado': () => import('./simulators/nivel5/rotor-desbalanceado.js'),
+  'nivel5/vibracion-aleatoria': () => import('./simulators/nivel5/vibracion-aleatoria.js'),
+  'nivel5/vibracion-no-lineal': () => import('./simulators/nivel5/vibracion-no-lineal.js'),
+};
+
 const LEVELS = [
   {
     id: 'nivel1',
@@ -172,9 +198,14 @@ function renderHome() {
 
 // ===== Router =====
 let currentCleanup = null;
+let routeToken = 0;
+
+const escapeHtml = str => String(str).replace(/[&<>"']/g, ch => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
 async function route() {
   const hash = window.location.hash || '#/home';
+  const token = ++routeToken;
 
   // Cleanup previous simulator
   if (currentCleanup) {
@@ -199,15 +230,28 @@ async function route() {
     return;
   }
 
+  const loader = LOADERS[`${levelId}/${simId}`];
+  if (!loader) {
+    content.innerHTML = `<div class="panel"><h2>Simulador no encontrado</h2><p>${escapeHtml(hash)}</p></div>`;
+    return;
+  }
+
   try {
-    const module = await import(`./simulators/${levelId}/${simId}.js`);
+    const module = await loader();
+    if (token !== routeToken) return; // the user already navigated elsewhere
     content.innerHTML = '';
     currentCleanup = module.default(content) || null;
   } catch (err) {
     console.error('Error loading simulator:', err);
-    content.innerHTML = `<div class="panel"><h2>Error cargando simulador</h2><p>${err.message}</p></div>`;
+    content.innerHTML = `<div class="panel"><h2>Error cargando simulador</h2><p>${escapeHtml(err.message)}</p></div>`;
   }
 }
+
+// Plotly cannot measure a chart drawn inside a hidden tab, so it keeps a
+// default width. Resize the charts whenever a chart tab is shown.
+content.addEventListener('click', e => {
+  if (e.target.closest('.chart-tab')) requestAnimationFrame(() => resizePlots(content));
+});
 
 // ===== Init =====
 buildSidebar();

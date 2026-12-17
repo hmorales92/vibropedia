@@ -41,7 +41,9 @@ export function rk4Step(f, y, t, dt) {
  */
 export function solve(f, y0, tSpan, dt) {
   const [tStart, tEnd] = tSpan;
-  const steps = Math.ceil((tEnd - tStart) / dt);
+  // The small tolerance avoids an extra, nearly zero-length step when
+  // (tEnd - tStart) is an exact multiple of dt up to rounding error.
+  const steps = Math.max(1, Math.ceil((tEnd - tStart) / dt - 1e-9));
   const t = new Array(steps + 1);
   const y = new Array(steps + 1);
 
@@ -49,8 +51,8 @@ export function solve(f, y0, tSpan, dt) {
   y[0] = [...y0];
 
   for (let i = 0; i < steps; i++) {
-    const currentDt = Math.min(dt, tEnd - t[i]);
-    t[i + 1] = t[i] + currentDt;
+    const currentDt = i === steps - 1 ? tEnd - t[i] : dt;
+    t[i + 1] = i === steps - 1 ? tEnd : tStart + (i + 1) * dt;
     y[i + 1] = rk4Step(f, y[i], t[i], currentDt);
   }
 

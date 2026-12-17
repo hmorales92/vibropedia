@@ -275,6 +275,8 @@ export default function mount(container) {
     plotGeneric('plot-bode', bodeTraces, {
       title: 'Diagrama de Bode: amplitud (0-pico) y retraso de fase',
       xLabel: 'Velocidad (RPM)',
+      // shared speed axis drawn under the phase subplot
+      xaxis: { anchor: 'y2' },
       yaxis: { title: 'Amplitud (\u00B5m)', domain: [0.42, 1] },
       yaxis2: { title: 'Retraso (\u00B0)', domain: [0, 0.34], anchor: 'x', range: [0, 185], dtick: 45, gridcolor: '#1e1e3a', zerolinecolor: '#2a2a4a' },
       shapes: critShapes,

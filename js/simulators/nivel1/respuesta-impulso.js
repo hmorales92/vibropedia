@@ -145,9 +145,12 @@ export default function mount(container) {
 
     // Response: Duhamel's integral and, for comparison, direct integration
     const xDuhamel = type === 'impulse' ? hArr.map(h => F0 * h) : duhamel(inputY, hArr, dt);
-    const f = (t, y) => [y[1], (forceFunc(t) - c * y[1] - k * y[0]) / m];
-    const sub = Math.max(1, Math.ceil(dt / Math.min(impWidth / 4, 0.1 / wn)));
-    const sol = solve(f, [0, 0], [0, tEnd], dt / sub);
+    // An ideal impulse Î gives the mass an initial velocity Î/m from rest
+    const isImpulse = type === 'impulse';
+    const f = (t, y) => [y[1], ((isImpulse ? 0 : forceFunc(t)) - c * y[1] - k * y[0]) / m];
+    const rate = zeta <= 1 ? wn : wn * (zeta + Math.sqrt(zeta * zeta - 1));
+    const sub = Math.max(1, Math.ceil(dt / (0.1 / rate)));
+    const sol = solve(f, [0, isImpulse ? F0 / m : 0], [0, tEnd], dt / sub);
     const xOde = extractComponent(sol.y, 0).filter((_, i) => i % sub === 0);
 
     plotTimeSeries('plot-response', [

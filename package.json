@@ -6,8 +6,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test \"tests/*.test.mjs\"",
-    "build": "node scripts/build-single.mjs"
+    "test": "node --test tests/physics.test.mjs tests/smoke.test.mjs",
+    "build": "node scripts/build-single.mjs",
+    "test:single": "node --test tests/single-file.test.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.24.0",

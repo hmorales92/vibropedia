@@ -24,10 +24,8 @@ const MIME_TYPES = {
   '.ttf':  'font/ttf',
 };
 
-// Resolve base directory (works both in dev and when compiled with pkg)
-const BASE_DIR = process.pkg
-  ? path.dirname(process.execPath)  // pkg: files are next to the .exe
-  : __dirname;                       // dev: files are in the same folder
+// Files are served from the folder that holds this script
+const BASE_DIR = __dirname;
 
 const server = http.createServer((req, res) => {
   // Parse URL, default to index.html

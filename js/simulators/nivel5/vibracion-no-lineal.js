@@ -167,11 +167,18 @@ export default function mount(container) {
     const wn = naturalFrequency(type, params);
     const Texc = (2 * Math.PI) / w;
     const Tn = (2 * Math.PI) / wn;
-    const tWanted = 30 * Math.max(Texc, Tn);
+    // A forced run lasts at least 100 forcing periods so the Poincaré map has
+    // enough points to tell a periodic response (a few dots) from chaos (a cloud)
+    const tWanted = Math.max(30 * Math.max(Texc, Tn), F0 > 0 && type !== 'coulomb' ? 100 * Texc : 0);
 
     // Amplitude estimate for the stiffening Duffing spring (tangent stiffness k + 3αx²)
     const E0 = 0.5 * m * v0 * v0 + 0.5 * k * x0 * x0 + (alpha > 0 ? 0.25 * alpha * x0 ** 4 : 0);
-    let A = Math.max(Math.abs(x0), Math.sqrt(2 * E0 / k), F0 / k);
+    // Static deflection under F0: k·A + α·A³ = F0 for a stiffening spring
+    let Astat = F0 / k;
+    if (type === 'duffing' && alpha > 0) {
+      for (let i = 0; i < 60; i++) Astat -= (k * Astat + alpha * Astat ** 3 - F0) / (k + 3 * alpha * Astat ** 2);
+    }
+    let A = Math.max(Math.abs(x0), Math.sqrt(2 * E0 / k), Astat);
 
     let sol, xArr, vArr, step;
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -207,7 +214,11 @@ export default function mount(container) {
     // Poincaré map: dt divides Texc exactly, so samples fall on grid points
     const perPeriod = Math.round(Texc / step.dt);
     const nPeriods = Math.floor((xArr.length - 1) / perPeriod);
-    const skipPeriods = Math.min(10, Math.floor(nPeriods / 2));
+    // Skip the transient: about four decay times 2m/c, at least ten periods,
+    // and never more than half of the run
+    const zetaLin = dampingRatio(type, params);
+    const tDecay = zetaLin > 0 ? 4 / (zetaLin * wn) : Infinity;
+    const skipPeriods = Math.min(Math.max(10, Math.ceil(tDecay / Texc)), Math.floor(nPeriods / 2));
     const poincareX = [];
     const poincareV = [];
     for (let p = skipPeriods; p <= nPeriods; p++) {

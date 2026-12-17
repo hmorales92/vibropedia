@@ -137,7 +137,9 @@ export default function mount(container) {
       (-K[1][0] * y[0] - K[1][1] * y[2]) / m2,
     ];
 
-    const tEnd = w1 > 0 ? Math.max(5 * T1, 5) : 10;
+    // Long enough for five slow periods and, with close frequencies, two beats
+    const beat = w2 - w1 > 1e-9 ? 2 * (2 * Math.PI) / (w2 - w1) : 0;
+    const tEnd = w1 > 0 ? Math.min(Math.max(5 * T1, 5, beat), 60) : 10;
     const dt = 0.005;
     const sol = solve(f_ode, [x10, v10, x20, v20], [0, tEnd], dt);
 

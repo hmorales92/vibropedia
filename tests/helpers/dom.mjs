@@ -26,6 +26,9 @@ export function setupDom() {
   globalThis.window = window;
   globalThis.document = window.document;
   globalThis.HTMLElement = window.HTMLElement;
+  // Simulators create events with the global constructor, as in a browser
+  globalThis.Event = window.Event;
+  globalThis.CustomEvent = window.CustomEvent;
   globalThis.devicePixelRatio = 1;
   window.devicePixelRatio = 1;
   const rafQueue = new Set();

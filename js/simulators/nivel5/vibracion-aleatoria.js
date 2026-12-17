@@ -98,6 +98,7 @@ export default function mount(container) {
   let seed = 12345;
   const btnNew = document.createElement('button');
   btnNew.className = 'btn';
+  btnNew.id = 'btn-realizacion';
   btnNew.textContent = 'Nueva realizaci\u00F3n';
   btnNew.addEventListener('click', () => { seed = (seed * 1103515245 + 12345) >>> 0; simulate(); });
   document.querySelector('#actions .controls__actions').appendChild(btnNew);

@@ -71,6 +71,7 @@ export default function mount(container) {
   // Button that applies Den Hartog's optimum (k2 and c2) to the sliders
   const btnOpt = document.createElement('button');
   btnOpt.className = 'btn';
+  btnOpt.id = 'btn-denhartog';
   btnOpt.textContent = 'Aplicar \u00F3ptimo de Den Hartog';
   btnOpt.addEventListener('click', () => {
     const opt = denHartogOptimum(getValue('p-m1'), getValue('p-k1'), getValue('p-m2'));
@@ -139,7 +140,7 @@ export default function mount(container) {
       chip('\u03bc = m\u2082/m\u2081 =', mu.toFixed(3)) +
       chip('\u03b6\u2082 = c\u2082/(2m\u2082\u03c9\u2081) =', zeta2.toFixed(4)) +
       chip('|X\u2081| con absorsor =', `${current.X1.toExponential(3)} m`) +
-      chip('|X\u2081| sin absorsor =', `${alone.toExponential(3)} m`) +
+      chip('|X\u2081| sin absorsor =', Number.isFinite(alone) ? `${alone.toExponential(3)} m` : '\u221E (resonancia)') +
       chip('Den Hartog: k\u2082 =', `${opt.k2.toFixed(1)} N/m`) +
       chip('Den Hartog: c\u2082 =', `${opt.c2.toFixed(3)} N\u00B7s/m`) +
       chip('Pico \u00F3ptimo |X\u2081|/X_est =', opt.peak.toFixed(2)) +

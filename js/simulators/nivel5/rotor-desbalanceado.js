@@ -4,6 +4,8 @@
 // Orbita del centro del rotor en plano x-y
 
 import { solve, extractComponent } from '../../engine/ode-solver.js';
+import { rotorTimeStep } from '../../engine/timestep.js';
+import { speedRegion } from '../../engine/rotor.js';
 import { createSlider, createActions, getValue } from '../../ui/controls.js';
 import { plotGeneric, plotTimeSeries, purge } from '../../ui/plotter.js';
 
@@ -260,7 +262,7 @@ export default function mount(container) {
     info += `<div class="info-chip"><span class="info-chip__label">r = \u03c9/\u03c9\u2099 =</span><span class="info-chip__value">${r.toFixed(3)}</span></div>`;
     info += `<div class="info-chip"><span class="info-chip__label">X\u209B\u209B =</span><span class="info-chip__value">${Xss.toFixed(6)} m</span></div>`;
     info += `<div class="info-chip"><span class="info-chip__label">Fase =</span><span class="info-chip__value">${(phaseAngle * 180 / Math.PI).toFixed(1)}\u00B0</span></div>`;
-    info += `<span class="badge ${Math.abs(r - 1) < 0.1 ? 'badge--warn' : 'badge--ok'}">${Math.abs(r - 1) < 0.1 ? 'Cerca de vel. critica!' : r < 0.8 ? 'Subcritico' : 'Supercritico'}</span>`;
+    info += `<span class="badge ${Math.abs(r - 1) < 0.1 ? 'badge--warn' : 'badge--ok'}">${{ critica: 'Cerca de vel. critica!', subcritico: 'Subcritico', supercritico: 'Supercritico' }[speedRegion(r)]}</span>`;
     document.getElementById('sim-info').innerHTML = info;
 
     // ===== Plot Bode =====
@@ -288,7 +290,7 @@ export default function mount(container) {
 
     const Texc = omega > 0 ? (2 * Math.PI) / omega : 1;
     const tEnd = Math.max(20 * Texc, 5);
-    const dt = Texc / 100;
+    const dt = rotorTimeStep(omega, wn);
     const sol = solve(f_ode, [0, 0, 0, 0], [0, tEnd], dt);
 
     const tArr = sol.t;

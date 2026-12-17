@@ -2,6 +2,7 @@
 // Ecuacion: {x(t)} = [Phi]{q(t)}, cada q_r desacoplado
 
 import { solve, extractComponent } from '../../engine/ode-solver.js';
+import { participationPercent } from '../../engine/modal.js';
 import { buildChainMatricesN, solveEigenNxN, matVecMul } from '../../engine/eigenNdof.js';
 import { createSlider, createSelect, createActions, getValue } from '../../ui/controls.js';
 import { plotTimeSeries, plotGeneric, purge } from '../../ui/plotter.js';
@@ -245,9 +246,9 @@ export default function mount(container) {
 
     // ===== Info chips =====
     let infoHTML = '';
-    const totalPartic = participations.reduce((s, g) => s + g * g, 0);
+    const pctArr = participationPercent(phi, masses);
     for (let r = 0; r < N; r++) {
-      const pct = ((participations[r] * participations[r]) / totalPartic * 100).toFixed(1);
+      const pct = pctArr[r].toFixed(1);
       infoHTML += `<div class="info-chip"><span class="info-chip__label">Modo ${r+1}</span><span class="info-chip__value">\u03b3=${participations[r].toFixed(3)} (${pct}%)</span></div>`;
     }
 

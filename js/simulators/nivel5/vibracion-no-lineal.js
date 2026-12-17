@@ -4,6 +4,8 @@
 // Coulomb: mx'' + μN·sign(x') + kx = F₀cos(ωt)
 
 import { solve, extractComponent } from '../../engine/ode-solver.js';
+import { nonlinearTimeStep } from '../../engine/timestep.js';
+import { linearReferenceRhs, naturalFrequency } from '../../engine/nonlinear.js';
 import { createSlider, createSelect, createActions, getValue } from '../../ui/controls.js';
 import { plotTimeSeries, plotGeneric, purge } from '../../ui/plotter.js';
 import { createAnimator } from '../../ui/animator.js';
@@ -151,10 +153,10 @@ export default function mount(container) {
     }
 
     // Determine simulation time
-    const wn = Math.sqrt(k / m);
+    const wn = naturalFrequency(type, { m, k });
     const T = Math.max(2 * Math.PI / w, 2 * Math.PI / (wn || 1));
     const tEnd = 30 * T;
-    const dt = T / 200; // ensure enough resolution per period
+    const dt = nonlinearTimeStep(w, wn);
     const sol = solve(f_ode, [x0, v0], [0, tEnd], dt);
 
     const tArr = sol.t;
@@ -162,10 +164,7 @@ export default function mount(container) {
     const vArr = extractComponent(sol.y, 1);
 
     // Also compute linear reference for comparison
-    const f_lin = (t, y) => [
-      y[1],
-      (F0 * Math.cos(w * t) - c * y[1] - k * y[0]) / m,
-    ];
+    const f_lin = linearReferenceRhs(type, { m, c, k, F0, w });
     const solLin = solve(f_lin, [x0, v0], [0, tEnd], dt);
     const xLin = extractComponent(solLin.y, 0);
 

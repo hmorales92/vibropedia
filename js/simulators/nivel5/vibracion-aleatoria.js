@@ -3,6 +3,7 @@
 // H(ω) = 1 / (k - mω² + icω)
 
 import { solve, extractComponent } from '../../engine/ode-solver.js';
+import { sigmaWhiteAnalytic, sigmaNumeric, synthesisAmplitude } from '../../engine/random-vibration.js';
 import { createSlider, createSelect, createActions, getValue } from '../../ui/controls.js';
 import { plotGeneric, plotTimeSeries, purge } from '../../ui/plotter.js';
 import { createAnimator } from '../../ui/animator.js';
@@ -128,15 +129,12 @@ export default function mount(container) {
     const Sxx = wArr.map((_, i) => Hmag2[i] * Sff[i]);
 
     // RMS via numerical integration: σx² = (1/π) ∫₀^∞ Sxx(ω) dω
-    const dw = wArr[1] - wArr[0];
-    let sigmaX2 = 0;
-    for (let i = 0; i < Nw; i++) sigmaX2 += Sxx[i] * dw;
-    sigmaX2 /= Math.PI;
-    const sigmaX = Math.sqrt(sigmaX2);
+    const SffFn = w => (psdType === 'white' || w <= bw) ? S0 : 0;
+    const sigmaX = sigmaNumeric(SffFn, m, k, c, wMax, Nw);
 
     // Analytical RMS for white noise: σx² = πS₀/(2ζωn³m²) (well-known result)
     const sigmaXanalytic = psdType === 'white'
-      ? Math.sqrt(Math.PI * S0 / (2 * zeta * wn * wn * wn * m * m))
+      ? sigmaWhiteAnalytic(S0, m, k, c)
       : sigmaX;
 
     // ===== Generate random time realization =====
@@ -154,7 +152,7 @@ export default function mount(container) {
     const amplitudes = Array.from({ length: nFreqs }, (_, i) => {
       const wi = (i + 1) * dwRand;
       const sf = psdType === 'white' ? S0 : (wi <= bw ? S0 : 0);
-      return Math.sqrt(2 * sf * dwRand); // amplitude from PSD
+      return synthesisAmplitude(sf, dwRand); // amplitude from PSD
     });
 
     // Force function

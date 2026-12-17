@@ -2,6 +2,8 @@
 // Ecuacion: m·x'' + c·x' + k·x = F0·cos(ωt)
 
 import { solve, extractComponent } from '../../engine/ode-solver.js';
+import { chooseTimeStep } from '../../engine/timestep.js';
+import { sdofMaxRate } from '../../engine/sdof.js';
 import { createSlider, createActions, getValue } from '../../ui/controls.js';
 import { plotTimeSeries, plotPhase, plotGeneric, purge } from '../../ui/plotter.js';
 import { createAnimator } from '../../ui/animator.js';
@@ -110,8 +112,16 @@ export default function mount(container) {
 
     // Solve total response
     const f = (t, y) => [y[1], (F0 * Math.cos(w * t) - c * y[1] - k * y[0]) / m];
-    const tEnd = 15;
-    const dt = 0.005;
+    // dt from the fastest root (stiff when heavily overdamped) and the forcing;
+    // long enough to see the transient die out or at least a few periods
+    const Tn = 2 * Math.PI / wn;
+    const step = chooseTimeStep({
+      omegaMax: Math.max(sdofMaxRate(m, c, k), w),
+      Texc: 2 * Math.PI / w,
+      tEnd: Math.min(Math.max(15, 3 * Tn, 6 * Math.PI / w), 120),
+      maxSteps: 30000,
+    });
+    const { dt, tEnd } = step;
     const sol = solve(f, [x0, v0], [0, tEnd], dt);
 
     const tArr = sol.t;
@@ -149,6 +159,8 @@ export default function mount(container) {
       y: [H],
       name: `Actual (r=${r.toFixed(2)})`,
       color: '#ffd740',
+      mode: 'markers',
+      size: 11,
     });
 
     plotGeneric('plot-frf', frfTraces, {

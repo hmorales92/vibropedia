@@ -2,6 +2,7 @@
 // Ecuacion: m·x'' + c·x' + k·x = 0
 
 import { solve, extractComponent } from '../../engine/ode-solver.js';
+import { sdofFreeWindow, sdofMaxRate } from '../../engine/sdof.js';
 import { createSlider, createActions, getValue } from '../../ui/controls.js';
 import { plotTimeSeries, plotPhase, purge } from '../../ui/plotter.js';
 import { createAnimator } from '../../ui/animator.js';
@@ -117,8 +118,11 @@ export default function mount(container) {
 
     // Solve
     const f = (t, y) => [y[1], -(c / m) * y[1] - (k / m) * y[0]];
-    const tEnd = 10;
-    const dt = 0.005;
+    // dt limited by the fastest root (overdamped systems are stiff) and a
+    // window long enough for slow systems; the three comparison cases have ζ ≤ 2
+    const win = sdofFreeWindow(m, c, k);
+    const dt = Math.min(win.dt, 0.1 / sdofMaxRate(m, 2 * cc, k));
+    const tEnd = Math.min(win.tEnd, 20000 * dt);
     const sol = solve(f, [x0, v0], [0, tEnd], dt);
 
     const tArr = sol.t;
